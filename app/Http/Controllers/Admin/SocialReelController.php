@@ -77,8 +77,12 @@ class SocialReelController extends Controller
             'scenes.*.type'               => 'required|in:hook,context,point,end',
             'scenes.*.on_screen_text'     => 'nullable|string|max:120',
             'scenes.*.voice_line'         => 'nullable|string|max:500',
-            'scenes.*.visual'             => 'required|in:featured_image,portrait,screenshot,text,code',
+            'format'                      => 'nullable|in:' . implode(',', array_keys(SocialDraft::FORMATS)),
+            'scenes.*.layout'             => 'nullable|in:' . implode(',', array_keys(SocialDraft::LAYOUTS)),
+            'scenes.*.visual'             => 'nullable|in:featured_image,portrait,screenshot,text,code',
             'scenes.*.visual_note'        => 'nullable|string|max:800',
+            'scenes.*.highlight'          => 'nullable|string|max:20',
+            'scenes.*.visual_query'       => 'nullable|string|max:120',
             'instagram_caption'           => 'nullable|string|max:2200',
             'instagram_hashtags'          => 'nullable|string|max:500',
             'youtube_title'               => 'required|string|max:100',
@@ -99,7 +103,7 @@ class SocialReelController extends Controller
                 'description' => $validated['youtube_description'] ?? '',
                 'tags'        => array_map('trim', explode(',', (string) ($validated['youtube_tags'] ?? ''))),
             ],
-        ], $request->has('pronunciations') ? (string) ($validated['pronunciations'] ?? '') : null);
+        ], $request->has('pronunciations') ? (string) ($validated['pronunciations'] ?? '') : null, $validated['format'] ?? null);
 
         return back()->with('success', 'Reel saved.');
     }

@@ -1,9 +1,9 @@
 import { AbsoluteFill, Audio, Sequence, staticFile } from 'remotion';
 import { FPS } from './brand';
 import { Background } from './components/Background';
-import { BrandChip, ProgressBar } from './components/Chrome';
+import { ProgressBar } from './components/Chrome';
 import { Captions } from './components/Captions';
-import { sceneComponent } from './scenes/Scenes';
+import { SceneView } from './scenes/Scenes';
 import { loadBrandFonts } from './fonts';
 import type { ReelProps } from './types';
 
@@ -17,7 +17,8 @@ export const reelFrames = (props: ReelProps) =>
 
 export const Reel: React.FC<ReelProps> = (props) => {
   let from = 0;
-  let points = 0;
+  let step = 0;
+  const steps = props.scenes.filter((s) => s.type === 'point').length;
 
   return (
     <AbsoluteFill>
@@ -28,19 +29,18 @@ export const Reel: React.FC<ReelProps> = (props) => {
         const frames = sceneFrames(scene.duration_seconds);
         const start = from;
         from += frames;
-        if (scene.type === 'point') points += 1;
-        const Component = sceneComponent[scene.type] ?? sceneComponent.point;
+        if (scene.type === 'point') step += 1;
         const isLast = index === props.scenes.length - 1;
 
         return (
           <Sequence key={index} from={start} durationInFrames={frames + (isLast ? Math.round(FPS / 2) : 0)} name={`${index + 1}. ${scene.type}`}>
-            <Component scene={scene} reel={props} index={index} pointNumber={points} />
-            {scene.type !== 'end' && <Captions words={scene.words} />}
+            <SceneView scene={scene} reel={props} index={index} step={step} steps={steps} />
+            {/* The hook's big statement is the frame; the end card speaks for itself. */}
+            {scene.type !== 'end' && scene.type !== 'hook' && <Captions words={scene.words} />}
           </Sequence>
         );
       })}
 
-      <BrandChip portrait={props.portrait} handle={props.brand.handle} />
       <ProgressBar />
     </AbsoluteFill>
   );

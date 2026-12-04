@@ -991,6 +991,7 @@ PROMPT;
         return [
             'type' => 'object',
             'properties' => [
+                'format' => ['type' => 'string', 'enum' => array_keys(\App\Models\SocialDraft::FORMATS)],
                 'scenes' => [
                     'type' => 'array',
                     'items' => [
@@ -999,10 +1000,12 @@ PROMPT;
                             'type'             => ['type' => 'string', 'enum' => ['hook', 'context', 'point', 'end']],
                             'on_screen_text'   => $string,
                             'voice_line'       => $string,
-                            'visual'           => ['type' => 'string', 'enum' => ['featured_image', 'portrait', 'screenshot', 'text', 'code']],
+                            'layout'           => ['type' => 'string', 'enum' => array_keys(\App\Models\SocialDraft::LAYOUTS)],
+                            'highlight'        => $string,
                             'visual_note'      => $string,
+                            'visual_query'     => $string,
                         ],
-                        'required' => ['type', 'on_screen_text', 'voice_line', 'visual', 'visual_note'],
+                        'required' => ['type', 'on_screen_text', 'voice_line', 'layout', 'highlight', 'visual_note', 'visual_query'],
                         'additionalProperties' => false,
                     ],
                 ],
@@ -1035,7 +1038,7 @@ PROMPT;
                     ],
                 ],
             ],
-            'required' => ['scenes', 'instagram', 'youtube', 'pronunciations'],
+            'required' => ['format', 'scenes', 'instagram', 'youtube', 'pronunciations'],
             'additionalProperties' => false,
         ];
     }
@@ -1080,7 +1083,24 @@ THE REEL
 - Word budget per voice_line: hook max 12, context max 16, each point max 18, end max 12. Short sentences. The voice_line is also shown word by word as captions, so write every word the normal written way: "GPT-5.6", "dev.to", "3,000", "40%", "AI". Never spell anything out in a voice_line (no "G P T", "dev dot to", "five point six"); how it is said goes in pronunciations.
 - on_screen_text: what appears in big type. Max 8 words, no hashtags, no emojis. It may differ from the voice_line.
 - The "end" scene voice_line sends people to the full article on Adil's own site, for example "Full breakdown is on my site, link in my bio." Never send viewers to the original source or any other website. Its on_screen_text names it, for example "Full article: link in bio".
-- visual: what fills the frame behind the text. featured_image (the article's header image), portrait (Adil's photo, use for hook or end only), screenshot (a product screen, only for Adil's own products), text (brand background only), code (a short snippet; put the snippet in visual_note, max 6 lines). visual_note says what should be shown.
+FORMAT (pick the one that fits this article best)
+- news: a news story from another outlet. Hook: the twist. Context: what happened. Points: what it means for developers. No numbers on screen.
+- list: the article is a set of parallel items (tips, tools, mistakes, reasons). Each point is one item; the screen numbers them ("1 OF 3"), so a point's on_screen_text names the item without a number.
+- howto: a guide, fix or tutorial. Context: the problem. Each point is one step, in order; the screen labels them "STEP 1", "STEP 2".
+- story: an experience, opinion or argument. Context sets the scene and each point moves it forward. No labels.
+A news article is "news" unless it is clearly a list.
+
+LAYOUT (how each scene fills the frame)
+- statement: the on_screen_text alone in big type. Keep it to 6 words or fewer.
+- footage: a full-screen stock clip behind the on_screen_text. Good for the hook, context and moods.
+- image: the article's header image as a card. At most once.
+- stat: one number from the article, huge. Put the number exactly as written in "highlight" ("50,000", "90%", "2.5×", "$40"), and make on_screen_text say what it is in 5 words or fewer, without repeating the number. Only for numbers that are in the article.
+- code: a short snippet that makes the point clearer (how-to and technical posts). Put the code in visual_note: at most 6 lines, each at most 32 characters, no comments. Only code that is in the article or follows directly from it.
+- portrait: Adil's photo with the line. For a personal opinion; at most once.
+- end: always the end scene, and only the end scene.
+- The hook uses statement, footage or portrait. Use at least three different layouts in a reel, and never the same layout three scenes in a row.
+- highlight is empty unless the layout is stat. visual_note: the code for a code scene; otherwise a few words on what should be shown.
+- visual_query: for every scene except the end, 2 to 5 plain English words to search a stock-footage library for a real-world scene or mood that fits the line ("server room blinking lights", "developer frustrated laptop night", "long queue of people waiting"). Stock libraries have no logos, products, screens of code or brand names, so never use those. Empty for the end scene.
 - Only state facts that are in the article. No invented numbers, quotes or claims.
 
 WRITE FOR THE EAR (this is narration for a reel, not text being read out)

@@ -1,5 +1,5 @@
 import { Img, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
-import { colors, mono } from '../brand';
+import { colors, mono, type } from '../brand';
 
 export const Portrait: React.FC<{ src: string | null; size: number; delay?: number }> = ({ src, size, delay = 0 }) => {
   const frame = useCurrentFrame();
@@ -47,12 +47,22 @@ export const ImageCard: React.FC<{ src: string; height?: number; delay?: number 
   );
 };
 
-/** Editor-style card for a short code snippet. */
+/**
+ * Editor-style card for a short code snippet. Lines never wrap: the type
+ * shrinks to fit the longest line (down to 30 px), so line numbers stay
+ * lined up. At most 8 lines.
+ */
 export const CodeCard: React.FC<{ code: string; delay?: number }> = ({ code, delay = 0 }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const p = spring({ frame: frame - delay, fps, config: { damping: 16 } });
-  const lines = code.split('\n').slice(0, 8);
+  // JetBrains Mono is 0.6 em wide; the card's text area is about 830 px.
+  // Scripts keep lines short; a line longer than fits at 26 px is cut.
+  const fits = Math.floor(830 / (26 * 0.6)) - 4;
+  const lines = code.replace(/\t/g, '  ').split('\n').slice(0, 8)
+    .map((l) => (l.length > fits ? l.slice(0, fits - 1) + '…' : l));
+  const longest = Math.max(10, ...lines.map((l) => l.length + 4));
+  const size = Math.max(26, Math.min(type.mono, Math.floor(830 / (longest * 0.6))));
 
   return (
     <div
@@ -67,13 +77,13 @@ export const CodeCard: React.FC<{ code: string; delay?: number }> = ({ code, del
           <div key={c} style={{ width: 22, height: 22, borderRadius: 999, backgroundColor: c }} />
         ))}
       </div>
-      <div style={{ padding: '30px 36px 38px', fontFamily: mono, fontSize: 34, lineHeight: 1.45, color: colors.soft, whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
+      <div style={{ padding: '30px 30px 36px', fontFamily: mono, fontWeight: 500, fontSize: size, lineHeight: 1.5, color: colors.soft, whiteSpace: 'pre', overflow: 'hidden' }}>
         {lines.map((line, i) => {
           const shown = interpolate(frame - delay - 6 - i * 4, [0, 8], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' });
           const comment = /^\s*(\/\/|#|--)/.test(line);
           return (
             <div key={i} style={{ opacity: shown, color: comment ? colors.muted : colors.soft }}>
-              <span style={{ color: colors.oceanLight, marginRight: 24 }}>{String(i + 1).padStart(2, ' ')}</span>
+              <span style={{ color: colors.oceanLight, marginRight: size * 0.8 }}>{String(i + 1).padStart(2, ' ')}</span>
               {line || ' '}
             </div>
           );

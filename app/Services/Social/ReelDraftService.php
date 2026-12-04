@@ -40,6 +40,7 @@ class ReelDraftService
             'kind'         => SocialDraft::KIND_REEL,
             'status'       => SocialDraft::STATUS_DRAFT,
             'script'       => [
+                'format'         => $this->normaliseFormat($generated['format'] ?? null),
                 'scenes'         => $this->normaliseScenes($generated['scenes'] ?? []),
                 'pronunciations' => $this->newPronunciations($generated['pronunciations'] ?? []),
             ],
@@ -64,6 +65,7 @@ class ReelDraftService
         $draft->update([
             'status'   => SocialDraft::STATUS_DRAFT,
             'script'   => [
+                'format'         => $this->normaliseFormat($generated['format'] ?? null),
                 'scenes'         => $this->normaliseScenes($generated['scenes'] ?? []),
                 'pronunciations' => $this->newPronunciations($generated['pronunciations'] ?? []),
             ],
@@ -79,9 +81,10 @@ class ReelDraftService
      * Save the owner's edits. A changed script means the existing video no
      * longer matches it, so the draft drops back to "draft" (needs a render).
      */
-    public function saveEdits(SocialDraft $draft, array $scenes, array $captions, ?string $pronunciationText = null): void
+    public function saveEdits(SocialDraft $draft, array $scenes, array $captions, ?string $pronunciationText = null, ?string $format = null): void
     {
         $scenes = $this->normaliseScenes($scenes);
+        $format = $format === null ? $draft->format() : $this->normaliseFormat($format);
         $pronunciations = $pronunciationText === null
             ? $draft->pronunciations()
             : $this->parsePronunciationText($pronunciationText);
@@ -89,10 +92,11 @@ class ReelDraftService
         // pronunciation changes the voice too, so it also needs a render.
         $comparable = fn (array $list) => array_map(fn ($s) => array_diff_key($s, ['duration_seconds' => 1]), $list);
         $scriptChanged = $comparable($scenes) !== $comparable($draft->scenes())
-            || $pronunciations !== $draft->pronunciations();
+            || $pronunciations !== $draft->pronunciations()
+            || $format !== $draft->format();
 
         $draft->update([
-            'script'   => ['scenes' => $scenes, 'pronunciations' => $pronunciations],
+            'script'   => ['format' => $format, 'scenes' => $scenes, 'pronunciations' => $pronunciations] + ($draft->script ?? []),
             'captions' => $this->normaliseCaptions($captions, $draft->blogPost, appendLinks: false),
             'status'   => $scriptChanged && $draft->status !== SocialDraft::STATUS_RENDERING
                 ? SocialDraft::STATUS_DRAFT
@@ -297,21 +301,46 @@ class ReelDraftService
         return $this->normalisePronunciations(SocialStudioSettings::parsePronunciationLines($text));
     }
 
-    /** Clean, clamp and house-style the scene list (AI output or form input). */
+    /**
+     * Clean, clamp and house-style the scene list (AI output or form input).
+     * Each scene gets a layout that can actually be drawn: a code scene needs
+     * code, a stat needs its number, the end scene is always the end card.
+     * `visual` is kept in step for older code paths (timing, legacy renders).
+     */
     public function normaliseScenes(array $scenes): array
     {
         $types   = ['hook', 'context', 'point', 'end'];
         $visuals = ['featured_image', 'portrait', 'screenshot', 'text', 'code'];
+        $fromVisual = ['code' => 'code', 'portrait' => 'portrait', 'featured_image' => 'image', 'screenshot' => 'image', 'text' => 'statement'];
+        $toVisual   = ['code' => 'code', 'portrait' => 'portrait', 'image' => 'featured_image', 'footage' => 'featured_image', 'stat' => 'text', 'statement' => 'text', 'end' => 'portrait'];
 
         return collect($scenes)
             ->filter(fn ($s) => is_array($s) && trim((string) ($s['on_screen_text'] ?? '')) . trim((string) ($s['voice_line'] ?? '')) !== '')
-            ->map(function ($s) use ($types, $visuals) {
+            ->map(function ($s) use ($types, $visuals, $fromVisual, $toVisual) {
+                $type   = in_array($s['type'] ?? null, $types, true) ? $s['type'] : 'point';
+                $note   = $this->clean($s['visual_note'] ?? '', 600, keepNewlines: true);
+                $visual = in_array($s['visual'] ?? null, $visuals, true) ? $s['visual'] : 'text';
+                $layout = array_key_exists($s['layout'] ?? '', SocialDraft::LAYOUTS) ? $s['layout'] : ($fromVisual[$visual] ?? 'statement');
+                $highlight = $this->clean($s['highlight'] ?? '', 12);
+
+                if ($type === 'end') {
+                    $layout = 'end';
+                } elseif ($layout === 'end'
+                    || ($layout === 'code' && trim($note) === '')
+                    || ($layout === 'stat' && $highlight === '')
+                    || ($type === 'hook' && in_array($layout, ['stat', 'code'], true))) {
+                    $layout = 'statement';
+                }
+
                 $scene = [
-                    'type'           => in_array($s['type'] ?? null, $types, true) ? $s['type'] : 'point',
+                    'type'           => $type,
                     'on_screen_text' => $this->clean($s['on_screen_text'] ?? '', 80),
                     'voice_line'     => $this->clean($s['voice_line'] ?? '', 400),
-                    'visual'         => in_array($s['visual'] ?? null, $visuals, true) ? $s['visual'] : 'text',
-                    'visual_note'    => $this->clean($s['visual_note'] ?? '', 600, keepNewlines: true),
+                    'layout'         => $layout,
+                    'visual'         => isset($s['layout']) || $layout !== ($fromVisual[$visual] ?? null) ? $toVisual[$layout] : $visual,
+                    'visual_note'    => $note,
+                    'highlight'      => $layout === 'stat' ? $highlight : '',
+                    'visual_query'   => $type === 'end' ? '' : $this->clean($s['visual_query'] ?? '', 80),
                 ];
                 // Timing follows the spoken words, never a guessed number.
                 $scene['duration_seconds'] = SocialDraft::estimateSeconds($scene);
@@ -320,6 +349,12 @@ class ReelDraftService
             })
             ->values()
             ->all();
+    }
+
+    /** A known format, or the closest fit for older scripts (story). */
+    public function normaliseFormat(?string $format): string
+    {
+        return array_key_exists((string) $format, SocialDraft::FORMATS) ? $format : 'story';
     }
 
     /**

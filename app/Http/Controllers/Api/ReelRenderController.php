@@ -29,6 +29,7 @@ class ReelRenderController extends Controller
         return response()->json([
             'id'     => $draft->id,
             'title'  => $post->title,
+            'format' => $draft->format(),
             'scenes' => $draft->scenes(),
             'brand'  => [
                 'name'   => config('person.name'),
