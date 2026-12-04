@@ -46,7 +46,7 @@ Like the rest of the pipeline, it reports what it did without printing any scrip
 
 ## A bug found on the way
 
-While checking this I found something unrelated and worse. When a render finished, the site replaced the reel's whole script with just the scenes from the render. That quietly wiped the reel's own pronunciation list, the per-reel corrections that keep words like product names said right. The next re-render would have lost every fix. The right behaviour is simple: finishing a render updates the scenes and leaves everything else in the script alone.
+While checking this I found something unrelated and worse. When a render finished, the site replaced the reel's whole script with just the scenes from the render. That quietly wiped the reel's own pronunciation list, the per-reel corrections that keep words like product names said right. It happened after every render: reel #2 lost all three of its entries, and because approval is what adds a reel's words to the global list, they could never have reached it either. The fix is simple: finishing a render updates the scenes and leaves everything else in the script alone. It also mattered for the automatic voice fix that came next, which works by editing exactly that list.
 
 Bugs like that do not make a sound. They only show up when you look closely at the data around the thing you are actually chasing.
 

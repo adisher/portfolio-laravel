@@ -1,6 +1,6 @@
 # Proof of Work drafts: building the reel pipeline
 
-Five standalone posts about Social Studio reels, written 4 December 2026. Every figure comes from the commit history on `claude/reels-creation-setup-gq0slk`, `docs/social-distribution-plan.md`, `video/pipeline/`, or the build session's measured results. No script text, tokens, hostnames or email addresses are included.
+Five standalone posts about Social Studio reels, written 4 December 2026. Every figure comes from the commit history on `main` (including `a83d93a`, the automatic voice fix and de-esser retune), `docs/social-distribution-plan.md`, `video/pipeline/`, or the build session's measured results. The render times (25, 19 and 12 minutes) are the only figures from session notes alone. No script text, tokens, hostnames or email addresses are included.
 
 | # | File | Title |
 |---|---|---|

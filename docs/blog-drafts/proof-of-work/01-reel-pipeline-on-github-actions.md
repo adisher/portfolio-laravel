@@ -62,7 +62,7 @@ That left a real problem. How do you debug a voice you are not allowed to print?
 
 ## Where it stands
 
-As of today, 4 December 2026, the pipeline renders reels end to end and I review every one. Two pieces are in progress: an automatic voice fix that sorts flagged words and re-renders once, and a read-only review key so a render can be checked without logging into the admin. Next comes the visual side: formats chosen per article, centred phrase captions, safe zones and stock footage.
+As of today, 4 December 2026, the pipeline renders reels end to end and I review every one. Two newer pieces are built: an automatic voice fix that sorts flagged words, corrects the reel's pronunciations and renders once more before I am emailed, and a read-only review key so a render can be checked without logging into the admin. Next comes the visual side: formats chosen per article, centred phrase captions, safe zones and stock footage.
 
 The rest of this series goes into the parts that took the most rounds: a cloned voice that kept cutting off its own last word, a speech check that cried wolf, and a sharp noise I could only hear on earbuds.
 
