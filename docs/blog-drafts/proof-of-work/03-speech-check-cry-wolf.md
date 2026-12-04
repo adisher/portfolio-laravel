@@ -45,14 +45,14 @@ The second is why every fix ships with a regression test that replays what Whisp
 On 1 December 2026, reel #2 came back with seven red words. That sounds bad until you sort them:
 
 - Five were the checker, all in the families above.
-- One was caused by the AI that writes the script. For "Prometheus" it wrote a syllable respelling, "Pro mee thee us", into the pronunciation list. The voice read it as four separate words, and the check rightly flagged it. The script prompt already forbids invented phonetic spellings, and this was a case it had missed.
+- One was caused by the AI that writes the script. For "Prometheus" it wrote a syllable respelling, "Pro mee thee us", into the pronunciation list. The voice read it as four separate words, and the check rightly flagged it. The script prompt already forbade invented phonetic spellings, and this was a case it had missed, so it now rules out syllable respellings by name.
 - One was a small slip by the voice.
 
 So out of seven, one was a real voice error. That ratio is what made the next step possible.
 
 ## From red words to an automatic fix
 
-Once most red words could be explained, the explanation itself could be automated. The piece I am building now does exactly that: after a render with red words, the AI sorts each one into false alarm, mispronounced, or slip. False alarms are left alone. Mispronounced words get an entry in that reel's own pronunciation list. Then the reel is re-rendered once.
+Once most red words could be explained, the explanation itself could be automated, and that is now built. After a render with red words, the AI sorts each one into false alarm, mispronounced, or slip. False alarms are left alone. Mispronounced words get an entry in that reel's own pronunciation list, or lose a wrong one. Then the reel renders once more, before I am emailed. It gets one round per render I start, so it can never loop, and it only writes entries for words that are in the script, never for words the global list has already settled.
 
 The reel's list is merged over a global list at render time, and the global list grows whenever I approve a reel. It never overwrites a word that is already there; a conflicting pronunciation is named for me to settle by hand. So the vocabulary builds up across reels instead of being re-argued every time.
 

@@ -55,6 +55,6 @@ Where I mattered was taste and ground truth. Only I could say the accent did not
 
 ## Where it goes next
 
-As of 4 December 2026, two things are in progress: an automatic voice fix that sorts red words into false alarms, mispronunciations and slips and re-renders once, and a read-only review key, so a render can be checked through an API without the admin, by me or by an agent. Then comes the visual side: a format chosen per article, centred phrase captions with a word highlight, safe zones for each platform, stock footage, and reaction cuts.
+As of 4 December 2026, two more pieces are built: an automatic voice fix that sorts red words into false alarms, mispronunciations and slips, corrects the reel's pronunciation list and renders once more, and a read-only review key, so a render can be checked through an API without the admin, by me or by an agent. Next comes the visual side: a format chosen per article, centred phrase captions with a word highlight, safe zones for each platform, stock footage, and reaction cuts.
 
 If you are thinking about bringing an AI coding agent into your own team's work, my advice is short. Give it a way to measure the thing you care about, write results into the history, and keep the final judgement with a human. I am glad to help set that up.
