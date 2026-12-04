@@ -68,6 +68,33 @@ class SocialDraft extends Model
     }
 
     /** @return array<int, array{0: string, 1: string}> This reel's own pronunciations. */
+    /**
+     * Reel formats, chosen per article by the script writer. The format sets
+     * the small label over each scene ("STEP 2", "1 OF 3", "NEWS").
+     */
+    public const FORMATS = [
+        'news'  => 'News in 30 seconds',
+        'list'  => 'List (numbered)',
+        'howto' => 'How-to (steps)',
+        'story' => 'Story / opinion',
+    ];
+
+    /** How a scene fills the frame (see video/src/types.ts). */
+    public const LAYOUTS = [
+        'statement' => 'Big statement',
+        'footage'   => 'Full-screen footage',
+        'image'     => 'Article image',
+        'stat'      => 'Big number',
+        'code'      => 'Code snippet',
+        'portrait'  => 'My photo',
+        'end'       => 'End card',
+    ];
+
+    public function format(): string
+    {
+        return array_key_exists($this->script['format'] ?? '', self::FORMATS) ? $this->script['format'] : 'story';
+    }
+
     /** Words the last render's speech check did not hear as written. */
     public function redWordCount(): int
     {
@@ -117,7 +144,7 @@ class SocialDraft extends Model
     {
         $words = static::countWords($scene['voice_line'] ?? '');
         $pace  = (float) config('social.reels.words_per_second', 2.5);
-        $floor = ($scene['visual'] ?? null) === 'code' ? 4.0 : 2.0;
+        $floor = ($scene['layout'] ?? $scene['visual'] ?? null) === 'code' ? 4.0 : 2.0;
 
         return round(min(15, max($floor, $words / $pace + 0.4)), 1);
     }

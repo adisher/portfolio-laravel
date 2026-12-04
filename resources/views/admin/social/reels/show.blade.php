@@ -6,7 +6,8 @@
     $post = $draft->blogPost;
     $seconds = $draft->duration_seconds ?: $draft->plannedSeconds();
     $sceneTypes = ['hook' => 'Hook', 'context' => 'Context', 'point' => 'Point', 'end' => 'End card'];
-    $visuals = ['featured_image' => 'Featured image', 'portrait' => 'My photo', 'screenshot' => 'Product screenshot', 'text' => 'Brand background', 'code' => 'Code snippet'];
+    $layouts = \App\Models\SocialDraft::LAYOUTS;
+    $formats = \App\Models\SocialDraft::FORMATS;
 @endphp
 
 @section('content')
@@ -199,7 +200,17 @@
                     <span x-show="!inRange()"> (aim for {{ config('social.reels.min_seconds') }}-{{ config('social.reels.max_seconds') }} s, {{ config('social.reels.min_words') }}-{{ config('social.reels.max_words') }} words)</span>
                 </div>
             </div>
-            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">The big text on screen, the line spoken in your voice, and what fills the frame. Each scene lasts as long as its spoken line takes. Changing the script means the video has to be rendered again.</p>
+            <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">The big text on screen, the line spoken in your voice, and how each scene fills the frame. Each scene lasts as long as its spoken line takes. Changing the script means the video has to be rendered again.</p>
+
+            <div class="flex flex-wrap items-center gap-3 mb-4">
+                <label for="reel-format" class="text-sm font-medium text-gray-700 dark:text-gray-300">Format</label>
+                <select id="reel-format" name="format" class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm">
+                    @foreach($formats as $value => $label)
+                        <option value="{{ $value }}" @selected($draft->format() === $value)>{{ $label }}</option>
+                    @endforeach
+                </select>
+                <span class="text-xs text-gray-500 dark:text-gray-400">Sets the labels on screen: numbers for a list, steps for a how-to, "News" on a news hook.</span>
+            </div>
 
             <div class="space-y-4">
                 <template x-for="(scene, i) in scenes" :key="scene._key">
@@ -212,9 +223,10 @@
                                     <option value="{{ $value }}">{{ $label }}</option>
                                 @endforeach
                             </select>
-                            <select :name="`scenes[${i}][visual]`" x-model="scene.visual"
+                            <select :name="`scenes[${i}][layout]`" x-model="scene.layout" x-show="scene.type !== 'end'"
                                 class="rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm">
-                                @foreach($visuals as $value => $label)
+                                @foreach($layouts as $value => $label)
+                                    @continue($value === 'end')
                                     <option value="{{ $value }}">{{ $label }}</option>
                                 @endforeach
                             </select>
@@ -233,10 +245,21 @@
                         <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Spoken in your voice</label>
                         <textarea rows="2" :name="`scenes[${i}][voice_line]`" x-model="scene.voice_line" maxlength="500"
                             class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white mb-3"></textarea>
-                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">What to show</label>
-                        <textarea rows="2" :name="`scenes[${i}][visual_note]`" x-model="scene.visual_note" maxlength="800"
-                            class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm"
-                            :class="scene.visual === 'code' ? 'font-mono' : ''"></textarea>
+                        <div x-show="scene.layout === 'stat'">
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Big number (as written in the article, e.g. 50,000 or 90%)</label>
+                            <input type="text" :name="`scenes[${i}][highlight]`" x-model="scene.highlight" maxlength="20"
+                                class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white mb-3">
+                        </div>
+                        <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1"
+                            x-text="scene.layout === 'code' ? 'Code (max 6 lines, about 32 characters each)' : 'What to show'"></label>
+                        <textarea :rows="scene.layout === 'code' ? 6 : 2" :name="`scenes[${i}][visual_note]`" x-model="scene.visual_note" maxlength="800"
+                            class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm mb-3"
+                            :class="scene.layout === 'code' ? 'font-mono' : ''"></textarea>
+                        <div x-show="scene.type !== 'end'">
+                            <label class="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Footage search (a few plain words for stock clips)</label>
+                            <input type="text" :name="`scenes[${i}][visual_query]`" x-model="scene.visual_query" maxlength="120"
+                                class="w-full rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white text-sm">
+                        </div>
                     </div>
                 </template>
             </div>
@@ -443,12 +466,15 @@ function renderWatch(url) {
 
 function reelEditor(initial) {
     let key = 0;
-    const blank = () => ({ _key: ++key, type: 'point', on_screen_text: '', voice_line: '', visual: 'text', visual_note: '' });
+    const blank = () => ({ _key: ++key, type: 'point', on_screen_text: '', voice_line: '', layout: 'statement', highlight: '', visual_note: '', visual_query: '' });
+    // Older scripts have no layout: start from what their `visual` meant.
+    const fromVisual = { code: 'code', portrait: 'portrait', featured_image: 'image', screenshot: 'image', text: 'statement' };
+    const withLayout = (s) => ({ highlight: '', visual_query: '', ...s, layout: s.type === 'end' ? 'end' : (s.layout || fromVisual[s.visual] || 'statement') });
     const pace = {{ (float) config('social.reels.words_per_second', 2.5) }};
     const words = text => (text || '').trim().split(/\s+/).filter(Boolean).length;
 
     return {
-        scenes: (initial.length ? initial : [blank()]).map(s => ({ ...s, _key: ++key })),
+        scenes: (initial.length ? initial : [blank()]).map(s => ({ ...withLayout(s), _key: ++key })),
         add() { this.scenes.splice(this.scenes.length - 1, 0, blank()); },
         remove(i) { this.scenes.splice(i, 1); },
         move(i, dir) {
@@ -458,7 +484,7 @@ function reelEditor(initial) {
         },
         // Mirrors SocialDraft::estimateSeconds(): words at the voice's pace plus a breath.
         sceneSeconds(s) {
-            const floor = s.visual === 'code' ? 4 : 2;
+            const floor = s.layout === 'code' ? 4 : 2;
             return Math.round(Math.min(15, Math.max(floor, words(s.voice_line) / pace + 0.4)) * 10) / 10;
         },
         totalSeconds() { return Math.round(this.scenes.reduce((t, s) => t + this.sceneSeconds(s), 0)); },

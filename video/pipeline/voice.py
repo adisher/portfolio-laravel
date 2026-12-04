@@ -556,7 +556,7 @@ def time_words(mapping, spoken: list[str], heard: list[tuple[str, float, float]]
 # ── Audio ───────────────────────────────────────────────────────────────────
 
 def floor_for(scene: dict) -> float:
-    return 4.0 if scene.get("visual") == "code" else 2.0
+    return 4.0 if (scene.get("layout") or scene.get("visual")) == "code" else 2.0
 
 
 def to_wav(src: pathlib.Path, dst: pathlib.Path) -> None:
@@ -1386,6 +1386,7 @@ def main() -> None:
 
     props = {
         "title": draft["title"],
+        "format": draft.get("format") or "story",
         "scenes": scenes,
         "voice": "render/voice.wav",
         "featuredImage": f"render/{files['featured']}" if files.get("featured") else None,

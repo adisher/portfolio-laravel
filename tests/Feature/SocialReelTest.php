@@ -411,4 +411,58 @@ class SocialReelTest extends TestCase
         $this->actingAs($this->admin)->delete(route('admin.social.reels.settings.review-key.revoke'));
         $this->withToken($new)->getJson('/api/social/review/reels')->assertStatus(503);
     }
+
+
+    public function test_the_script_writer_picks_a_format_and_a_layout_per_scene(): void
+    {
+        $scene = fn ($type, $layout, $extra = []) => $extra + ['type' => $type, 'on_screen_text' => 'Queue depth matters', 'voice_line' => 'Gauges for queue depth, counters for totals.', 'layout' => $layout, 'highlight' => '', 'visual_note' => '', 'visual_query' => 'long queue of people'];
+        $this->fakeClaude([
+            'format' => 'howto',
+            'scenes' => [
+                $scene('hook', 'code', ['visual_note' => 'x = 1']),            // a hook can't be code
+                $scene('context', 'stat', ['highlight' => '50,000']),
+                $scene('point', 'code', ['visual_note' => "g = Gauge('q')\ng.set(9)"]),
+                $scene('point', 'stat'),                                     // a stat without its number
+                $scene('point', 'code'),                                     // code without code
+                $scene('end', 'footage', ['visual_query' => 'anything']),
+            ],
+            'instagram' => ['caption' => 'c', 'hashtags' => ['k8s']],
+            'youtube'   => ['title' => 't', 'description' => 'd', 'tags' => ['k8s']],
+            'pronunciations' => [],
+        ]);
+
+        $draft = app(ReelDraftService::class)->createForPost($this->article());
+
+        $this->assertSame('howto', $draft->format());
+        $this->assertSame(['statement', 'stat', 'code', 'statement', 'statement', 'end'], array_column($draft->scenes(), 'layout'));
+        $this->assertSame('50,000', $draft->scenes()[1]['highlight']);
+        $this->assertSame('', $draft->scenes()[3]['highlight']);
+        $this->assertSame('code', $draft->scenes()[2]['visual']);                 // older code paths still see a code scene
+        $this->assertEquals(4.0, $draft->scenes()[2]['duration_seconds']);         // code scenes get time to read
+        $this->assertSame('', $draft->scenes()[5]['visual_query']);
+
+        // The render job gets the format and layouts.
+        $this->assertSame('howto', $draft->fresh()->format());
+    }
+
+    public function test_the_owner_can_change_the_format_and_layouts_and_old_scripts_still_work(): void
+    {
+        $this->fakeClaude();
+        $draft = app(ReelDraftService::class)->createForPost($this->article());
+        $this->assertSame('story', $draft->format());                              // older scripts have no format
+        $this->assertSame(['portrait', 'image', 'code', 'end'], array_column($draft->scenes(), 'layout'));
+
+        $scenes = $draft->scenes();
+        $scenes[1]['layout'] = 'stat';
+        $scenes[1]['highlight'] = '3,000';
+        $this->actingAs($this->admin)->put(route('admin.social.reels.update', $draft), [
+            'format' => 'list', 'scenes' => $scenes, 'youtube_title' => 't',
+        ])->assertSessionHasNoErrors();
+
+        $draft->refresh();
+        $this->assertSame('list', $draft->format());
+        $this->assertSame('stat', $draft->scenes()[1]['layout']);
+        $this->assertSame('3,000', $draft->scenes()[1]['highlight']);
+        $this->actingAs($this->admin)->get(route('admin.social.reels.show', $draft))->assertOk()->assertSee('Big number')->assertSee('List (numbered)');
+    }
 }
