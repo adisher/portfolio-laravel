@@ -253,6 +253,89 @@ def test_acronyms_differing_in_a_rhyming_letter_match():
     assert not v.sounds_same("gpt", "dpd")            # two letters off
 
 
+def test_percent_sign_timed_as_its_own_word_is_kept():
+    # Render of 14 Nov 2026, scene 5: Whisper timed "90%" as "90" and "%";
+    # the "%" was dropped as a noise, so "percent" looked unsaid in every take.
+    heard = [("Cash", 0.0, 0.3), ("reads", 0.3, 0.6), ("cost", 0.6, 0.9), ("90", 0.9, 1.2),
+             ("%", 1.2, 1.5), ("less.", 1.5, 1.8), ("It", 1.9, 2.0), ("is", 2.0, 2.1), ("$", 2.1, 2.2), ("75.", 2.2, 2.5)]
+    words, sounds = v.split_non_speech(heard)
+    assert sounds == 0
+    assert [w for w, _, _ in words] == ["Cash", "reads", "cost", "90%", "less.", "It", "is", "$75."]
+    assert words[3][1:] == (0.9, 1.5)
+    spoken = v.words_of(said("Cache reads cost 90 percent less. It is $75."))
+    assert v.compare(spoken, [w for w, _, _ in words])["mismatches"] == 0
+
+
+def voiced(seconds=1.0, seed=0):
+    """A speech-like test signal: a 150 Hz voice with harmonics up to ~3 kHz."""
+    t = np.arange(int(seconds * v.SR)) / v.SR
+    audio = sum((0.25 / k) * np.sin(2 * np.pi * 150 * k * t) for k in range(1, 20))
+    return audio.astype(np.float32)
+
+
+def has_scipy():
+    try:
+        import scipy  # noqa: F401
+        return True
+    except ImportError:
+        print("skip (scipy not installed)")
+        return False
+
+
+def test_true_peak_catches_peaks_between_samples():
+    # A tone at a quarter of the sample rate, phased so every sample misses the crest.
+    n = np.arange(2400)
+    audio = (0.9 * np.sin(2 * np.pi * n / 4 + np.pi / 4)).astype(np.float32)
+    assert np.abs(audio).max() < 0.64                     # the samples alone say -4 dB
+    if has_scipy():
+        assert v.true_peak_db(audio) > -1.5                # the rebuilt wave reaches about -0.9 dB
+        out, _, _ = v.limit(audio)
+        assert v.true_peak_db(out) <= 20 * np.log10(v.CEILING) + 0.3
+
+
+def test_clicks_are_smoothed_and_the_voice_is_left_alone():
+    if not has_scipy():
+        return
+    clean = voiced()
+    audio = clean.copy()
+    audio[12000] += 0.6                                    # a one-sample click mid-word
+    audio[12001] -= 0.4
+    out, times = v.declick(audio)
+    assert times == [0.5]
+    assert abs(out[12000] - clean[12000]) < 0.2            # the sharp part of the spike is gone (0.6 before)
+    far = np.r_[0:11000, 13000:len(clean)]
+    assert np.max(np.abs(out[far] - audio[far])) < 1e-3    # the rest is untouched
+    again, none = v.declick(clean)
+    assert none == [] and np.max(np.abs(again - clean)) < 1e-4
+
+
+def test_harsh_s_sounds_are_eased_and_vowels_are_not():
+    if not has_scipy():
+        return
+    rng = np.random.default_rng(1)
+    vowel = voiced(0.6)
+    hiss = np.zeros(int(0.15 * v.SR), np.float32)
+    from scipy.signal import sosfiltfilt
+    hiss = sosfiltfilt(v.biquad("highpass", 6000)[None, :], rng.normal(0, 0.5, len(hiss))).astype(np.float32)
+    audio = np.concatenate([vowel, hiss, vowel])
+    out, stats = v.deess(audio)
+    s0, s1 = len(vowel), len(vowel) + len(hiss)
+    rms = lambda x: float(np.sqrt(np.mean(x ** 2)))
+    assert 20 * np.log10(rms(out[s0 + 600:s1 - 600]) / rms(audio[s0 + 600:s1 - 600])) < -4   # the "s" is eased
+    assert np.max(np.abs(out[:s0 - 1500] - audio[:s0 - 1500])) < 0.02                   # the vowel is not
+    assert stats["eased_ms"] > 50 and stats["deepest_db"] <= -4
+
+
+def test_clean_up_reports_by_scene_without_text():
+    if not has_scipy():
+        return
+    a, b = voiced(1.0), voiced(1.0)
+    b[6000] += 0.7
+    out, summary = v.clean_up(np.concatenate([a, b]), [1.0, 1.0])
+    assert summary["clicks"] == 1 and summary["click_scenes"] == [2]
+    assert set(summary) >= {"sibilance_eased_ms", "sibilance_scenes", "peak_before_db"}
+
+
 if __name__ == "__main__":
     tests = [f for name, f in sorted(globals().items()) if name.startswith("test_")]
     for f in tests:

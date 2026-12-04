@@ -23,6 +23,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'feature' => \App\Http\Middleware\CheckFeatureFlag::class,
             'blog.api.token' => \App\Http\Middleware\VerifyBlogApiToken::class,
             'social.render.token' => \App\Http\Middleware\VerifySocialRenderToken::class,
+            'social.review.token' => \App\Http\Middleware\VerifySocialReviewToken::class,
         ]);
 
         // Apply to web routes (excluding admin)
