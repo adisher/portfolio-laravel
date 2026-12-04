@@ -15,6 +15,7 @@ class SocialStudioSettings extends Model
 
     protected $fillable = [
         'github_token', 'render_token', 'render_token_synced_at',
+        'review_token_hash', 'review_token_created_at',
         'voice_sample_path', 'voice_sample_name', 'voice_uploaded_at',
         'voice_style', 'pronunciations',
     ];
@@ -47,10 +48,11 @@ class SocialStudioSettings extends Model
         'github_token'           => 'encrypted',
         'render_token'           => 'encrypted',
         'render_token_synced_at' => 'datetime',
+        'review_token_created_at' => 'datetime',
         'voice_uploaded_at'      => 'datetime',
     ];
 
-    protected $hidden = ['github_token', 'render_token'];
+    protected $hidden = ['github_token', 'render_token', 'review_token_hash'];
 
     public static function instance(): self
     {
@@ -174,5 +176,22 @@ class SocialStudioSettings extends Model
         $this->forceFill(['render_token' => $token, 'render_token_synced_at' => null])->save();
 
         return $token;
+    }
+
+    /**
+     * Make (or replace) the read-only review key. Only its hash is kept, so
+     * the key itself is shown once and can't be read back.
+     */
+    public function rotateReviewToken(): string
+    {
+        $token = 'rvw_' . Str::random(48);
+        $this->forceFill(['review_token_hash' => hash('sha256', $token), 'review_token_created_at' => now()])->save();
+
+        return $token;
+    }
+
+    public function revokeReviewToken(): void
+    {
+        $this->forceFill(['review_token_hash' => null, 'review_token_created_at' => null])->save();
     }
 }

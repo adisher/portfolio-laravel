@@ -93,4 +93,19 @@ class SocialStudioController extends Controller
 
         return back()->with('success', 'GitHub connected. Renders can start from any reel.');
     }
+
+    public function createReviewKey()
+    {
+        $token = SocialStudioSettings::instance()->rotateReviewToken();
+
+        return back()->with('review_key', $token)
+            ->with('success', 'Review key made. Copy it now: it is shown only once.');
+    }
+
+    public function revokeReviewKey()
+    {
+        SocialStudioSettings::instance()->revokeReviewToken();
+
+        return back()->with('success', 'Review key removed. Nothing outside the admin can read reels now.');
+    }
 }

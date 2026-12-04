@@ -307,6 +307,8 @@ Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () 
             Route::get('/voice', 'voicePreview')->name('.voice-preview');
             Route::post('/github', 'connectGithub')->name('.github');
             Route::put('/voice-options', 'updateVoiceOptions')->name('.voice-options');
+            Route::post('/review-key', 'createReviewKey')->name('.review-key');
+            Route::delete('/review-key', 'revokeReviewKey')->name('.review-key.revoke');
         });
         Route::prefix('reels')->name('reels.')->controller(\App\Http\Controllers\Admin\SocialReelController::class)->group(function () {
             Route::get('/', 'index')->name('index');

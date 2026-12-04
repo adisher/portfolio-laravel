@@ -358,4 +358,57 @@ class SocialReelTest extends TestCase
         Mail::assertSent(ReelRenderFailed::class, fn ($mail) => $mail->hasTo('owner@example.com'));
         $this->assertSame('render_failed', $draft->fresh()->status);
     }
+
+    public function test_the_review_api_is_shut_until_a_key_is_made_and_rejects_wrong_keys(): void
+    {
+        $this->getJson('/api/social/review/reels')->assertStatus(503);
+
+        $this->actingAs($this->admin)->post(route('admin.social.reels.settings.review-key'))
+            ->assertSessionHas('review_key');
+        $this->actingAs($this->admin)->withSession(['review_key' => 'rvw_shown_once'])
+            ->get(route('admin.social.reels.settings'))->assertOk()->assertSee('rvw_shown_once')->assertSee('Turn off');
+        $this->actingAs($this->admin)->get(route('admin.social.reels.settings'))->assertOk()->assertDontSee('rvw_shown_once');
+
+        $this->getJson('/api/social/review/reels')->assertStatus(401);
+        $this->withToken('rvw_wrong')->getJson('/api/social/review/reels')->assertStatus(401);
+        $this->assertStringNotContainsString('rvw_', json_encode(SocialStudioSettings::instance()->toArray()));
+    }
+
+    public function test_the_review_api_shows_the_script_pronunciations_and_voice_check(): void
+    {
+        $this->fakeClaude();
+        $draft = app(ReelDraftService::class)->createForPost($this->article());
+        $draft->update(['render_report' => ['scenes' => [
+            ['spoken' => 'a b', 'heard' => 'a c', 'words' => [['word' => 'a', 'ok' => true], ['word' => 'b', 'ok' => false]]],
+        ]]]);
+        $settings = SocialStudioSettings::instance();
+        $settings->forceFill(['github_token' => 'ghp_secret_value', 'render_token' => 'render_secret_value'])->save();
+        $key = $settings->rotateReviewToken();
+
+        $this->withToken($key)->getJson('/api/social/review/reels')
+            ->assertOk()->assertJsonPath('0.id', $draft->id)->assertJsonPath('0.red_words', 1);
+
+        $response = $this->withToken($key)->getJson("/api/social/review/reels/{$draft->id}")
+            ->assertOk()
+            ->assertJsonPath('red_words', 1)
+            ->assertJsonPath('render_report.scenes.0.heard', 'a c')
+            ->assertJsonStructure(['scenes', 'pronunciations', 'global_pronunciations', 'video_url']);
+        $this->assertStringNotContainsString('secret_value', $response->getContent());
+
+        // Read-only: nothing under the review prefix accepts a write.
+        $this->withToken($key)->putJson("/api/social/review/reels/{$draft->id}", [])->assertStatus(405);
+    }
+
+    public function test_a_new_review_key_replaces_the_old_one_and_turning_it_off_shuts_the_api(): void
+    {
+        $settings = SocialStudioSettings::instance();
+        $old = $settings->rotateReviewToken();
+        $new = $settings->fresh()->rotateReviewToken();
+
+        $this->withToken($old)->getJson('/api/social/review/reels')->assertStatus(401);
+        $this->withToken($new)->getJson('/api/social/review/reels')->assertOk();
+
+        $this->actingAs($this->admin)->delete(route('admin.social.reels.settings.review-key.revoke'));
+        $this->withToken($new)->getJson('/api/social/review/reels')->assertStatus(503);
+    }
 }

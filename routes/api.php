@@ -41,3 +41,11 @@ Route::prefix('social/render')->middleware('social.render.token')->name('api.soc
         Route::post('/{draft}/complete', 'complete')->whereNumber('draft')->name('complete');
         Route::post('/{draft}/failed', 'failed')->whereNumber('draft')->name('failed');
     });
+
+// Read-only reel review (scripts, pronunciations, Voice check, video link),
+// for checking renders without logging in. Key made in Studio settings.
+Route::prefix('social/review')->middleware(['social.review.token', 'throttle:60,1'])->name('api.social.review.')
+    ->controller(\App\Http\Controllers\Api\ReelReviewController::class)->group(function () {
+        Route::get('/reels', 'index')->name('index');
+        Route::get('/reels/{draft}', 'show')->whereNumber('draft')->name('show');
+    });

@@ -131,5 +131,43 @@
             <button type="submit" class="btn-primary text-sm py-2 px-4">Save voice settings</button>
         </div>
     </form>
+    {{-- Read-only review key --}}
+    <div class="admin-card p-6 lg:col-span-2">
+        <div class="flex items-center justify-between mb-1">
+            <h2 class="text-lg font-medium text-gray-900 dark:text-white">4. Review key (read-only)</h2>
+            <span class="text-xs px-2 py-1 rounded-full {{ $settings->review_token_hash ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-700' }}">
+                {{ $settings->review_token_hash ? 'On since ' . $settings->review_token_created_at?->format('M j, Y') : 'Off' }}
+            </span>
+        </div>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">Lets a tool you trust, such as Claude, read your reels without logging in: scripts, pronunciations, the Voice check and the video. It can't change anything, and it never sees your tokens or your voice recording. Only a fingerprint of the key is stored here.</p>
+
+        @if(session('review_key'))
+            <div class="mb-4 p-4 rounded-lg bg-yellow-50 dark:bg-yellow-900 text-sm" x-data="{ copied: false }">
+                <p class="font-medium text-yellow-900 dark:text-yellow-100 mb-2">Copy this key now. It won't be shown again.</p>
+                <div class="flex gap-2">
+                    <input type="text" readonly value="{{ session('review_key') }}" x-ref="key"
+                        class="flex-1 rounded-md border-gray-300 dark:border-gray-600 dark:bg-gray-700 dark:text-white font-mono text-sm">
+                    <button type="button" class="btn-primary text-sm py-2 px-4"
+                        @click="navigator.clipboard.writeText($refs.key.value); copied = true" x-text="copied ? 'Copied' : 'Copy'">Copy</button>
+                </div>
+                <p class="text-xs text-yellow-800 dark:text-yellow-200 mt-2">Enter it only in the secure form Claude shows you, for the host <span class="font-mono">www.adilsher.pro</span>. Don't paste it into a chat.</p>
+            </div>
+        @endif
+
+        <div class="flex flex-wrap gap-3">
+            <form method="POST" action="{{ route('admin.social.reels.settings.review-key') }}"
+                @if($settings->review_token_hash) onsubmit="return confirm('Make a new key? The old one stops working.')" @endif>
+                @csrf
+                <button type="submit" class="btn-primary text-sm py-2 px-4">{{ $settings->review_token_hash ? 'Make a new key' : 'Make a key' }}</button>
+            </form>
+            @if($settings->review_token_hash)
+                <form method="POST" action="{{ route('admin.social.reels.settings.review-key.revoke') }}" onsubmit="return confirm('Turn off the review key?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="text-sm py-2 px-4 rounded-md border border-red-300 text-red-700 hover:bg-red-50">Turn off</button>
+                </form>
+            @endif
+        </div>
+    </div>
 </div>
 @endsection

@@ -43,7 +43,7 @@ MAX_PACE = 3.9        # faster than this counts as rushed
 MAX_SLOWDOWN = 0.95   # never slow a take below 92% speed (more starts to sound stretched)
 FADE_IN = 0.015       # seconds; avoids clicks where a line starts
 FADE_OUT = 0.08       # seconds; lets the last word decay instead of stopping dead
-ROOM_TONE = 0.0008    # ~-62 dBFS noise bed so pauses never drop to dead digital silence
+ROOM_TONE = 0.0006    # ~-64 dBFS noise bed (kept below 2.5 kHz) so pauses never drop to dead digital silence
 DOMAIN = re.compile(r"^([a-z0-9-]+)\.(to|io|com|dev|pro|ai|app|net|org|co|sh|so|gg|me|tv)$", re.I)
 DEFAULT_VOICE = {"exaggeration": 0.55, "cfg_weight": 0.5, "temperature": 0.8, "pronunciations": [], "seed": 1}
 
@@ -1020,7 +1020,11 @@ def polish(audio: np.ndarray) -> np.ndarray:
         return audio
 
 
-CEILING = 10 ** (-1.0 / 20)   # -1 dBFS: peaks never reach full scale
+# -1.5 dB true peak. Measured between samples (4x oversampled), because the
+# video's AAC audio rebuilds the waveform and a peak that sat at -1 dBFS on
+# the samples can come back above full scale: crackle on earbuds.
+CEILING = 10 ** (-1.5 / 20)
+OVERSAMPLE = 4
 
 
 def limit(audio: np.ndarray, ceiling: float = CEILING, lookahead: float = 0.005, release: float = 0.08):
@@ -1033,7 +1037,7 @@ def limit(audio: np.ndarray, ceiling: float = CEILING, lookahead: float = 0.005,
     n = len(audio) // block * block
     if n == 0:
         return audio, 0, 0.0
-    peaks = np.abs(audio[:n]).reshape(-1, block).max(axis=1)
+    peaks = true_peaks(audio[:n], block)
     need = np.minimum(1.0, ceiling / np.maximum(peaks, 1e-9))
     if need.min() >= 1.0:
         return audio, 0, 0.0
@@ -1075,6 +1079,160 @@ def normalise(audio: np.ndarray) -> np.ndarray:
     if reduced:
         print(f"Limiter: eased {reduced} ms of peaks, at most {deepest:.1f} dB (no hard clipping)")
     return np.clip(audio, -0.99, 0.99)
+
+
+def true_peaks(audio: np.ndarray, block: int) -> np.ndarray:
+    """Peak per block measured between samples too (4x oversampled), the way
+    a player's decoder will rebuild the waveform."""
+    try:
+        from scipy.signal import resample_poly
+
+        up = np.abs(resample_poly(audio, OVERSAMPLE, 1)[: len(audio) * OVERSAMPLE])
+        return up.reshape(-1, block * OVERSAMPLE).max(axis=1)
+    except Exception:
+        return np.abs(audio).reshape(-1, block).max(axis=1)
+
+
+def true_peak_db(audio: np.ndarray) -> float:
+    n = len(audio) // 24 * 24
+    return float(20 * np.log10(max(1e-9, true_peaks(audio[:n], 24).max()))) if n else -120.0
+
+
+def split_bands(audio: np.ndarray, at: float) -> tuple[np.ndarray, np.ndarray]:
+    """Low and high parts that add back up to exactly the input (the low part
+    is a zero-phase low-pass, the high part is what is left)."""
+    from scipy.signal import sosfiltfilt
+
+    low = sosfiltfilt(biquad("lowpass", at)[None, :], audio).astype(np.float32)
+    return low, (audio - low).astype(np.float32)
+
+
+def moving_rms(x: np.ndarray, n: int) -> np.ndarray:
+    k = np.ones(max(1, n), np.float32) / max(1, n)
+    return np.sqrt(np.maximum(np.convolve(x.astype(np.float64) ** 2, k, mode="same"), 1e-12)).astype(np.float32)
+
+
+CLICK_BAND = 3000     # Hz; clicks are sharp, so they live in the top band
+CLICK_RATIO = 7.0     # a sample this many times the band's local level is a click
+CLICK_FLOOR = 0.015   # and at least this loud (about -36 dBFS), so quiet hiss is never touched
+CLICK_MAX = 0.003     # seconds; anything longer is a sound, not a click
+
+
+def declick(audio: np.ndarray) -> tuple[np.ndarray, list[float]]:
+    """Find and smooth short clicks the voice model sometimes leaves inside a
+    word. Only the top band of the few milliseconds around a click is turned
+    down, to the level around it, so the word itself is untouched. Returns the
+    audio and the times (s) of the clicks it smoothed."""
+    try:
+        low, high = split_bands(audio, CLICK_BAND)
+    except Exception as exc:
+        print(f"Skipped click repair: {exc}")
+        return audio, []
+    level = moving_rms(high, int(0.03 * SR))
+    hot = (np.abs(high) > CLICK_RATIO * level) & (np.abs(high) > CLICK_FLOOR)
+    idx = np.flatnonzero(hot)
+    if not len(idx):
+        return audio, []
+    # Group hot samples less than 2 ms apart into events.
+    breaks = np.flatnonzero(np.diff(idx) > int(0.002 * SR))
+    starts, ends = np.r_[idx[0], idx[breaks + 1]], np.r_[idx[breaks], idx[-1]]
+    pad, times = int(0.001 * SR), []
+    for a, b in zip(starts, ends):
+        if (b - a) / SR > CLICK_MAX:
+            continue
+        a0, b0 = max(0, a - pad), min(len(high), b + pad + 1)
+        seg = high[a0:b0]
+        cap = 2.0 * float(np.median(level[a0:b0]))
+        scale = np.minimum(1.0, cap / np.maximum(np.abs(seg), 1e-9))
+        # Ease in and out of the repair so it can't make a click of its own.
+        taper = np.hanning(len(seg)).astype(np.float32) if len(seg) > 2 else np.ones(len(seg), np.float32)
+        high[a0:b0] = seg * (1 - taper * (1 - scale))
+        times.append(round(float(a) / SR, 2))
+    return (low + high).astype(np.float32), times
+
+
+DEESS_BAND = 4500     # Hz; "s", "sh", "t" and "ch" energy sits above this
+DEESS_ABOVE = 10.0    # dB below the line's speech level where easing starts
+DEESS_MAX = 8.0       # dB; never ease more than this
+DEESS_RATIO = 0.6     # dB eased per dB over the threshold
+
+
+def deess(audio: np.ndarray) -> tuple[np.ndarray, dict]:
+    """Ease harsh "s" and "t" sounds. The cloned voice makes them sharper and
+    louder than a real voice, which stings on earbuds. Only the band above
+    4.5 kHz, only while it is too loud, and smoothly."""
+    stats = {"eased_ms": 0, "deepest_db": 0.0, "times": []}
+    try:
+        low, high = split_bands(audio, DEESS_BAND)
+    except Exception as exc:
+        print(f"Skipped de-essing: {exc}")
+        return audio, stats
+    frame = int(0.005 * SR)
+    n = len(audio) // frame
+    if n == 0:
+        return audio, stats
+    full = np.sqrt(np.mean(audio[: n * frame].reshape(n, frame) ** 2, axis=1) + 1e-12)
+    band = np.sqrt(np.mean(high[: n * frame].reshape(n, frame) ** 2, axis=1) + 1e-12)
+    loud = full[full > np.percentile(full, 60)] if n > 10 else full
+    speech_db = 20 * np.log10(float(np.mean(loud)) + 1e-12)
+    over = 20 * np.log10(band) - (speech_db - DEESS_ABOVE)
+    target = -np.clip(over * DEESS_RATIO, 0, DEESS_MAX)
+    # Fast attack, 30 ms release, then per sample.
+    gain, g, rel = np.empty(n), 0.0, DEESS_MAX * frame / (0.03 * SR)
+    for k, t in enumerate(target):
+        g = t if t < g else min(t, g + rel)
+        gain[k] = g
+    per_sample = np.interp(np.arange(len(audio)), np.arange(n) * frame + frame / 2, gain)
+    out = low + high * (10 ** (per_sample / 20)).astype(np.float32)
+    eased = gain < -1.0
+    stats["eased_ms"] = int(eased.sum() * 5)
+    stats["deepest_db"] = round(float(gain.min()), 1)
+    stats["times"] = [round(k * frame / SR, 2) for k in np.flatnonzero(eased)]
+    return out.astype(np.float32), stats
+
+
+def room_tone(n: int) -> np.ndarray:
+    """Soft, low noise for the pauses; no hiss above 2.5 kHz."""
+    rng = np.random.default_rng(7)
+    noise = rng.normal(0, ROOM_TONE, n).astype(np.float32)
+    try:
+        from scipy.signal import sosfiltfilt
+
+        return sosfiltfilt(np.stack([biquad("lowpass", 2500), biquad("lowpass", 2500)]), noise).astype(np.float32) * 1.6
+    except Exception:
+        return noise
+
+
+def scene_of(t: float, seconds: list) -> int:
+    edge = 0.0
+    for i, s in enumerate(seconds, start=1):
+        edge += s
+        if t < edge:
+            return i
+    return len(seconds)
+
+
+def clean_up(audio: np.ndarray, seconds: list) -> tuple[np.ndarray, dict]:
+    """Click repair and de-essing before loudness, with a text-free summary
+    for the log and the report: where it acted, by scene."""
+    before = true_peak_db(audio)
+    audio, clicks = declick(audio)
+    audio, sib = deess(audio)
+    summary = {
+        "clicks": len(clicks),
+        "click_scenes": sorted({scene_of(t, seconds) for t in clicks}),
+        "sibilance_eased_ms": sib["eased_ms"],
+        "sibilance_deepest_db": sib["deepest_db"],
+        "sibilance_scenes": sorted({scene_of(t, seconds) for t in sib["times"]}),
+        "peak_before_db": round(before, 1),
+    }
+    parts = [f"{len(clicks)} click(s) smoothed" + (f" in scenes {', '.join(map(str, summary['click_scenes']))}" if clicks else "")]
+    parts.append(f"sharp \"s\" sounds eased for {sib['eased_ms']} ms, at most {sib['deepest_db']:.1f} dB"
+                 + (f", in scenes {', '.join(map(str, summary['sibilance_scenes']))}" if sib["eased_ms"] else ""))
+    print("Audio clean-up: " + "; ".join(parts))
+    if len(clicks) > 20:
+        print(f"::warning::Audio: {len(clicks)} clicks found in the voice; listen for crackle")
+    return audio, summary
 
 
 def json_safe(o):
@@ -1180,12 +1338,16 @@ def main() -> None:
         })
 
     voice_audio = np.concatenate(pieces)
+    audio_check: dict = {}
     if not dummy:
-        voice_audio = normalise(polish(voice_audio))
+        voice_audio, audio_check = clean_up(polish(voice_audio), seconds)
+        voice_audio = normalise(voice_audio)
         # A faint, constant noise floor: pauses sound like a quiet room rather
         # than the signal cutting out between lines.
-        rng = np.random.default_rng(7)
-        voice_audio = np.clip(voice_audio + rng.normal(0, ROOM_TONE, len(voice_audio)).astype(np.float32), -0.99, 0.99)
+        voice_audio = voice_audio + room_tone(len(voice_audio))
+        voice_audio, _, _ = limit(voice_audio)
+        audio_check["true_peak_db"] = round(true_peak_db(voice_audio), 1)
+        print(f"Audio: true peak {audio_check['true_peak_db']:.1f} dB (ceiling {20 * np.log10(CEILING):.1f})")
     sf.write(RENDER / "voice.wav", voice_audio, SR)
 
     props = {
@@ -1202,6 +1364,7 @@ def main() -> None:
     (RENDER / "report.json").write_text(json.dumps({
         "voice": {k: voice[k] for k in ("exaggeration", "cfg_weight", "temperature")},
         "reference": REFERENCE_INFO,
+        "audio": audio_check,
         "scenes": report,
     }, default=json_safe))
     low = [f"{i + 1}" for i, m in enumerate(matches) if m < GOOD_ENOUGH]
