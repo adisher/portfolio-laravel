@@ -80,8 +80,8 @@
 
                 <div class="p-6">
                     <div class="flex items-center justify-between mb-3">
-                        <span class="inline-block px-3 py-1 text-sm font-medium rounded-full"
-                            style="background-color: {{ $project->category->color }}20; color: {{ $project->category->color }}">
+                        <span class="inline-block px-3 py-1 text-sm font-medium rounded-full border text-midnight dark:text-soft-light"
+                            style="background-color: {{ $project->category->color }}20; border-color: {{ $project->category->color }}66">
                             {{ $project->category->name }}
                         </span>
                     </div>
@@ -124,7 +124,7 @@
 
                     <div class="flex items-center justify-between">
                         <a href="{{ $detailUrl }}"
-                            class="text-teal hover:text-teal-dark font-medium transition-colors">
+                            class="inline-flex items-center min-h-[44px] text-teal hover:text-teal-dark font-medium transition-colors">
                             {{ $project->is_own_product ? 'View Product →' : 'View Details →' }}
                         </a>
                         <div class="flex space-x-2">

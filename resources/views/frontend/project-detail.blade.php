@@ -110,9 +110,9 @@
         {{-- Breadcrumb --}}
         <nav class="flex mb-8 animate-up" aria-label="Breadcrumb">
             <ol class="inline-flex items-center space-x-2 text-sm">
-                <li><a href="{{ route('portfolio.index') }}" class="text-soft/60 hover:text-teal transition-colors">Portfolio</a></li>
+                <li><a href="{{ route('portfolio.index') }}" class="inline-block py-2.5 text-soft/80 hover:text-teal transition-colors">Portfolio</a></li>
                 <li class="text-soft/40">/</li>
-                <li><a href="{{ route('portfolio.category', $project->category->slug) }}" class="text-soft/60 hover:text-teal transition-colors">{{ $project->category->name }}</a></li>
+                <li><a href="{{ route('portfolio.category', $project->category->slug) }}" class="inline-block py-2.5 text-soft/80 hover:text-teal transition-colors">{{ $project->category->name }}</a></li>
                 <li class="text-soft/40">/</li>
                 <li class="text-soft/80">{{ $project->title }}</li>
             </ol>
@@ -157,27 +157,27 @@
         <div class="flex flex-wrap items-center justify-center gap-8 lg:gap-16">
             @if($project->role)
             <div class="stats-bar-item text-center">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-soft/40 mb-1">Role</p>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-soft/70 mb-1">Role</p>
                 <p class="text-sm font-medium text-soft/90">{{ $project->role }}</p>
             </div>
             @endif
 
             @if($project->duration)
             <div class="stats-bar-item text-center">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-soft/40 mb-1">Duration</p>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-soft/70 mb-1">Duration</p>
                 <p class="text-sm font-medium text-soft/90">{{ $project->duration }}</p>
             </div>
             @endif
 
             @if($project->client_name)
             <div class="stats-bar-item text-center">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-soft/40 mb-1">Built For</p>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-soft/70 mb-1">Built For</p>
                 <p class="text-sm font-medium text-soft/90">{{ $project->client_name }}</p>
             </div>
             @endif
 
             <div class="stats-bar-item text-center">
-                <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-soft/40 mb-1">Category</p>
+                <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-soft/70 mb-1">Category</p>
                 <p class="text-sm font-medium" style="color: {{ $accent }};">{{ $project->category->name }}</p>
             </div>
         </div>
@@ -292,7 +292,7 @@
 @if($project->challenge)
 <section class="py-16 lg:py-24 bg-soft-light dark:bg-midnight">
     <div class="max-w-4xl mx-auto px-6 lg:px-8 animate-up relative overflow-hidden">
-        <span class="case-study-number" style="color: {{ $accent }};">01</span>
+        <span aria-hidden="true" class="case-study-number accent-text" style="--accent: {{ $accent }};">01</span>
         <div class="relative z-10">
             <h2 class="text-2xl lg:text-3xl font-black text-midnight dark:text-soft-light mb-8 pb-5 border-b border-soft/10 dark:border-soft/5">The Challenge</h2>
             <div class="cs-content">
@@ -307,7 +307,7 @@
 @if($project->solution)
 <section class="py-16 lg:py-24 bg-white dark:bg-midnight-light">
     <div class="max-w-4xl mx-auto px-6 lg:px-8 animate-up relative overflow-hidden">
-        <span class="case-study-number" style="color: {{ $accent }};">02</span>
+        <span aria-hidden="true" class="case-study-number accent-text" style="--accent: {{ $accent }};">02</span>
         <div class="relative z-10">
             <h2 class="text-2xl lg:text-3xl font-black text-midnight dark:text-soft-light mb-8 pb-5 border-b border-soft/10 dark:border-soft/5">The Solution</h2>
             <div class="cs-content">
@@ -365,11 +365,11 @@
 <section class="py-16 lg:py-20 bg-soft-light dark:bg-midnight/80">
     <div class="max-w-4xl mx-auto px-6 lg:px-8">
         <div class="animate-up">
-            <h2 class="text-sm font-bold uppercase tracking-[0.2em] mb-6" style="color: {{ $accent }};">Tech Stack</h2>
+            <h2 class="text-sm font-bold uppercase tracking-[0.2em] mb-6 accent-text" style="--accent: {{ $accent }};">Tech Stack</h2>
             <div class="flex flex-wrap gap-3">
                 @foreach($project->technologies as $tech)
-                <span class="tech-pill-accent px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 hover:-translate-y-0.5"
-                      style="background: {{ $accent }}10; color: {{ $accent }}; border: 1px solid {{ $accent }}20;">
+                <span class="tech-pill-accent px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 accent-text"
+                      style="background: {{ $accent }}10; --accent: {{ $accent }}; border: 1px solid {{ $accent }}20;">
                     {{ $tech }}
                 </span>
                 @endforeach
@@ -378,11 +378,11 @@
 
         @if($project->tags->count())
         <div class="mt-8 animate-up">
-            <h3 class="text-sm font-bold uppercase tracking-[0.2em] text-soft-dark/50 dark:text-soft/40 mb-4">Tags</h3>
+            <h3 class="text-sm font-bold uppercase tracking-[0.2em] text-soft-dark dark:text-soft/70 mb-4">Tags</h3>
             <div class="flex flex-wrap gap-2">
                 @foreach($project->tags as $tag)
-                <span class="px-3 py-1 text-xs font-medium rounded-full"
-                      style="background: {{ $tag->color }}15; color: {{ $tag->color }}; border: 1px solid {{ $tag->color }}25;">
+                <span class="px-3 py-1 text-xs font-medium rounded-full accent-text"
+                      style="background: {{ $tag->color }}15; --accent: {{ $tag->color }}; border: 1px solid {{ $tag->color }}25;">
                     {{ $tag->name }}
                 </span>
                 @endforeach
@@ -400,7 +400,7 @@
     <div class="absolute inset-0 pointer-events-none" style="background: radial-gradient(ellipse at 70% 50%, {{ $accent }}0A, transparent 65%);"></div>
 
     <div class="max-w-4xl mx-auto px-6 lg:px-8 animate-up relative overflow-hidden">
-        <span class="case-study-number" style="color: {{ $accent }};">03</span>
+        <span aria-hidden="true" class="case-study-number" style="color: {{ $accent }};">03</span>
         <div class="relative z-10">
             <h2 class="text-2xl lg:text-3xl font-black text-white mb-8 pb-5 border-b border-soft/10">The Results</h2>
             <div class="animate-up">
@@ -480,8 +480,8 @@
                    class="block card card-hover p-6 accent-strip {{ $accentClasses[$index % 3] }} relative overflow-hidden h-full">
 
                     {{-- Category badge --}}
-                    <span class="inline-block px-3 py-1 text-xs font-medium rounded-full mb-4"
-                          style="background: {{ $relatedProject->category->color }}15; color: {{ $relatedProject->category->color }};">
+                    <span class="inline-block px-3 py-1 text-xs font-medium rounded-full mb-4 accent-text accent-text-lift"
+                          style="background: {{ $relatedProject->category->color }}15; --accent: {{ $relatedProject->category->color }};">
                         {{ $relatedProject->category->name }}
                     </span>
 
@@ -489,7 +489,7 @@
                         {{ $relatedProject->title }}
                     </h3>
 
-                    <p class="text-sm text-soft-dark dark:text-soft/60 mb-4 line-clamp-2">
+                    <p class="text-sm text-soft-dark dark:text-soft/80 mb-4 line-clamp-2">
                         {{ $relatedProject->short_description }}
                     </p>
 
@@ -497,7 +497,7 @@
                     @if($relatedProject->technologies)
                     <div class="flex flex-wrap gap-1.5 mt-auto">
                         @foreach(array_slice($relatedProject->technologies, 0, 3) as $tech)
-                        <span class="px-2 py-0.5 text-xs rounded bg-soft/10 dark:bg-soft/5 text-soft-dark dark:text-soft/60">
+                        <span class="px-2 py-0.5 text-xs rounded bg-soft/10 dark:bg-soft/5 text-soft-dark dark:text-soft/80">
                             {{ $tech }}
                         </span>
                         @endforeach
@@ -506,7 +506,7 @@
 
                     {{-- Arrow --}}
                     <div class="absolute bottom-4 right-4 w-8 h-8 rounded-full bg-soft/10 dark:bg-soft/5 flex items-center justify-center group-hover:scale-110 transition-transform">
-                        <svg class="w-4 h-4 text-soft-dark dark:text-soft/60" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <svg class="w-4 h-4 text-soft-dark dark:text-soft/80" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
                         </svg>
                     </div>

@@ -18,10 +18,10 @@
 
 @section('content')
 <!-- Page Header -->
-<section class="bg-gradient-to-r from-purple-600 to-blue-600 text-white section-padding">
+<section class="relative bg-midnight dark:bg-midnight-dark text-soft-light section-padding overflow-hidden">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
         <div class="mb-4">
-            <span class="inline-block px-4 py-2 bg-white bg-opacity-20 rounded-full text-sm font-medium">
+            <span class="badge badge-teal">
                 {{ $posts->total() }} {{ Str::plural('Article', $posts->total()) }}
             </span>
         </div>
@@ -29,7 +29,7 @@
             {{ $category->name }} Articles
         </h1>
         @if($category->description)
-        <p class="text-xl text-purple-100 max-w-2xl mx-auto">
+        <p class="text-lg text-soft max-w-2xl mx-auto">
             {{ $category->description }}
         </p>
         @endif
@@ -37,31 +37,31 @@
 </section>
 
 <!-- Breadcrumb -->
-<section class="bg-gray-50 dark:bg-gray-800 py-4">
+<section class="bg-soft-light dark:bg-midnight py-4 border-b border-soft dark:border-ocean">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <nav class="flex" aria-label="Breadcrumb">
             <ol class="inline-flex items-center space-x-1 md:space-x-3">
                 <li class="inline-flex items-center">
-                    <a href="{{ route('home') }}" class="text-gray-500 hover:text-blue-600">Home</a>
+                    <a href="{{ route('home') }}" class="inline-flex items-center min-h-[44px] text-soft-dark dark:text-soft hover:text-teal transition-colors">Home</a>
                 </li>
                 <li>
                     <div class="flex items-center">
-                        <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                        <svg class="w-6 h-6 text-soft-dark/60 dark:text-soft/50" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd"
                                 d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
                                 clip-rule="evenodd"></path>
                         </svg>
-                        <a href="{{ route('blog.index') }}" class="text-gray-500 hover:text-blue-600">Blog</a>
+                        <a href="{{ route('blog.index') }}" class="inline-flex items-center min-h-[44px] text-soft-dark dark:text-soft hover:text-teal transition-colors">Blog</a>
                     </div>
                 </li>
                 <li>
                     <div class="flex items-center">
-                        <svg class="w-6 h-6 text-gray-400" fill="currentColor" viewBox="0 0 20 20">
+                        <svg class="w-6 h-6 text-soft-dark/60 dark:text-soft/50" aria-hidden="true" fill="currentColor" viewBox="0 0 20 20">
                             <path fill-rule="evenodd"
                                 d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
                                 clip-rule="evenodd"></path>
                         </svg>
-                        <span class="text-gray-500">{{ $category->name }}</span>
+                        <span class="text-midnight dark:text-soft-light font-medium" aria-current="page">{{ $category->name }}</span>
                     </div>
                 </li>
             </ol>
@@ -70,7 +70,7 @@
 </section>
 
 <!-- Category Navigation -->
-<section class="py-8 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+<section class="py-8 bg-soft-light dark:bg-midnight border-b border-soft dark:border-ocean">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex flex-wrap justify-center gap-2">
             <a href="{{ route('blog.index') }}" class="filter-btn">
@@ -103,8 +103,8 @@
 
                 <div class="p-6 flex flex-col flex-1">
                     <div class="flex items-center flex-wrap gap-2 mb-3">
-                        <span class="inline-block px-3 py-1 text-xs font-medium rounded-full"
-                            style="background-color: {{ $post->category->color }}20; color: {{ $post->category->color }}">
+                        <span class="inline-block px-3 py-1 text-xs font-medium rounded-full border text-midnight dark:text-soft-light"
+                            style="background-color: {{ $post->category->color }}20; border-color: {{ $post->category->color }}66">
                             {{ $post->category->name }}
                         </span>
                         <time class="text-sm text-soft-dark dark:text-soft">
@@ -129,15 +129,15 @@
 
                     <div class="flex items-center justify-between mt-auto pt-2">
                         <a href="{{ route('blog.show', $post->slug) }}"
-                            class="text-teal hover:text-teal-dark font-medium text-sm transition-colors">
+                            class="inline-flex items-center min-h-[44px] text-teal hover:text-teal-dark font-medium text-sm transition-colors">
                             Read More →
                         </a>
 
                         @if($post->tags->count())
                         <div class="flex flex-wrap gap-1">
                             @foreach($post->tags->take(2) as $tag)
-                            <a href="{{ route('blog.tag', $tag->slug) }}" class="text-xs px-2 py-1 rounded-full"
-                                style="background-color: {{ $tag->color }}20; color: {{ $tag->color }}">
+                            <a href="{{ route('blog.tag', $tag->slug) }}" class="text-xs px-3 py-1 rounded-full border text-midnight dark:text-soft-light inline-flex items-center min-h-[36px] lg:min-h-[32px]"
+                                style="background-color: {{ $tag->color }}20; border-color: {{ $tag->color }}66">
                                 {{ $tag->name }}
                             </a>
                             @endforeach
@@ -158,13 +158,13 @@
         @else
         <!-- Empty State -->
         <div class="text-center py-12">
-            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <svg class="mx-auto h-12 w-12 text-soft-dark/60 dark:text-soft/50" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z">
                 </path>
             </svg>
-            <h3 class="mt-2 text-lg font-medium text-gray-900 dark:text-white">No articles in this category</h3>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <h3 class="mt-2 text-lg font-medium text-midnight dark:text-soft-light">No articles in this category</h3>
+            <p class="mt-1 text-sm text-soft-dark dark:text-soft">
                 Check back soon for new {{ $category->name }} articles, or browse other categories.
             </p>
             <div class="mt-6">

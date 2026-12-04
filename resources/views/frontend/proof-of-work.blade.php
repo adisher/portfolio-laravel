@@ -39,8 +39,8 @@
                 <div class="p-6 flex flex-col flex-1">
                     <div class="flex items-center flex-wrap gap-2 mb-3">
                         @if($post->category)
-                        <span class="inline-block px-3 py-1 text-xs font-medium rounded-full"
-                            style="background-color: {{ $post->category->color }}20; color: {{ $post->category->color }}">
+                        <span class="inline-block px-3 py-1 text-xs font-medium rounded-full border text-midnight dark:text-soft-light"
+                            style="background-color: {{ $post->category->color }}20; border-color: {{ $post->category->color }}66">
                             {{ $post->category->name }}
                         </span>
                         @endif
@@ -55,7 +55,7 @@
                     </h2>
                     <p class="text-soft-dark dark:text-soft text-sm mb-4 line-clamp-3 flex-1">{{ $post->excerpt }}</p>
                     <a href="{{ route('blog.show', $post->slug) }}"
-                        class="text-teal hover:text-teal-dark font-medium text-sm transition-colors mt-auto pt-2">
+                        class="inline-flex items-center min-h-[44px] self-start text-teal hover:text-teal-dark font-medium text-sm transition-colors mt-auto">
                         Read More →
                     </a>
                 </div>

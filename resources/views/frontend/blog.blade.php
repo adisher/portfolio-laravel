@@ -49,8 +49,8 @@
 
                         <div class="p-6 flex flex-col flex-1">
                             <div class="flex items-center flex-wrap gap-2 mb-3">
-                                <span class="inline-block px-3 py-1 text-xs font-medium rounded-full"
-                                    style="background-color: {{ $post->category->color }}20; color: {{ $post->category->color }}">
+                                <span class="inline-block px-3 py-1 text-xs font-medium rounded-full border text-midnight dark:text-soft-light"
+                                    style="background-color: {{ $post->category->color }}20; border-color: {{ $post->category->color }}66">
                                     {{ $post->category->name }}
                                 </span>
                                 <time class="text-sm text-soft-dark dark:text-soft">
@@ -75,15 +75,15 @@
 
                             <div class="flex items-center justify-between mt-auto pt-2">
                                 <a href="{{ route('blog.show', $post->slug) }}"
-                                    class="text-teal hover:text-teal-dark font-medium text-sm transition-colors">
+                                    class="inline-flex items-center min-h-[44px] text-teal hover:text-teal-dark font-medium text-sm transition-colors">
                                     Read More →
                                 </a>
 
                                 @if($post->tags->count())
                                 <div class="flex flex-wrap gap-1">
                                     @foreach($post->tags->take(2) as $tag)
-                                    <span class="text-xs px-2 py-1 rounded-full"
-                                        style="background-color: {{ $tag->color }}20; color: {{ $tag->color }}">
+                                    <span class="text-xs px-2 py-1 rounded-full border text-midnight dark:text-soft-light"
+                                        style="background-color: {{ $tag->color }}20; border-color: {{ $tag->color }}66">
                                         {{ $tag->name }}
                                     </span>
                                     @endforeach
@@ -125,7 +125,7 @@
                         @foreach($categories as $category)
                         <li>
                             <a href="{{ route('blog.category', $category->slug) }}"
-                                class="flex items-center justify-between text-soft-dark dark:text-soft hover:text-teal dark:hover:text-teal transition-colors">
+                                class="flex items-center justify-between min-h-[44px] text-soft-dark dark:text-soft hover:text-teal dark:hover:text-teal transition-colors">
                                 <span>{{ $category->name }}</span>
                                 <span class="text-sm bg-soft-light dark:bg-midnight-light px-2 py-1 rounded">
                                     {{ $category->blog_posts_count }}
@@ -145,8 +145,8 @@
                     </h3>
                     <div class="flex flex-wrap gap-2">
                         @foreach($popularTags as $tag)
-                        <a href="{{ route('blog.tag', $tag->slug) }}" class="inline-block px-3 py-1 text-sm font-medium rounded-full hover:opacity-80 transition-opacity"
-                            style="background-color: {{ $tag->color }}20; color: {{ $tag->color }}">
+                        <a href="{{ route('blog.tag', $tag->slug) }}" class="inline-block px-3 py-1 text-sm font-medium rounded-full hover:opacity-80 transition-opacity border text-midnight dark:text-soft-light inline-flex items-center min-h-[36px] lg:min-h-[32px]"
+                            style="background-color: {{ $tag->color }}20; border-color: {{ $tag->color }}66">
                             {{ $tag->name }}
                         </a>
                         @endforeach

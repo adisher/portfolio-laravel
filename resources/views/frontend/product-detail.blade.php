@@ -72,7 +72,7 @@
         {{-- Breadcrumb --}}
         <nav class="flex mb-8 animate-up" aria-label="Breadcrumb">
             <ol class="inline-flex items-center space-x-2 text-sm">
-                <li><a href="{{ route('home') }}" class="text-soft/60 hover:text-teal transition-colors">Home</a></li>
+                <li><a href="{{ route('home') }}" class="inline-block py-2.5 text-soft/80 hover:text-teal transition-colors">Home</a></li>
                 <li class="text-soft/40">/</li>
                 <li><span class="text-soft/60">Products</span></li>
                 <li class="text-soft/40">/</li>
@@ -140,7 +140,7 @@
             <div class="ml-4 pl-6 border-l border-soft/20">
                 <span class="text-3xl font-black" style="color: {{ $accent }};">{{ $product->primary_metric_value }}</span>
                 @if($product->primary_metric_label)
-                <span class="text-sm text-soft/50 block">{{ $product->primary_metric_label }}</span>
+                <span class="text-sm text-soft/60 block">{{ $product->primary_metric_label }}</span>
                 @endif
             </div>
             @endif
@@ -155,7 +155,7 @@
     <div class="max-w-6xl mx-auto px-6 lg:px-8">
         <div class="text-center mb-10 animate-up">
             <h2 class="text-2xl font-bold text-white mb-2">Product Showcase</h2>
-            <p class="text-soft/50 text-sm">Screenshots of the live platform</p>
+            <p class="text-soft/60 text-sm">Screenshots of the live platform</p>
         </div>
 
         {{-- Main Carousel --}}
@@ -259,7 +259,7 @@
 <section class="py-16 lg:py-24 bg-soft-light dark:bg-midnight">
     <div class="max-w-6xl mx-auto px-6 lg:px-8">
         <div class="text-center mb-14 animate-up">
-            <span class="badge" style="color: {{ $accent }}; border-color: {{ $accent }}40; background: {{ $accent }}10;">Features</span>
+            <span class="badge accent-text" style="--accent: {{ $accent }}; border-color: {{ $accent }}40; background: {{ $accent }}10;">Features</span>
             <h2 class="section-title text-midnight dark:text-white mt-4">Everything You Need</h2>
             <p class="section-subtitle">Packed with powerful features to get you started quickly</p>
         </div>
@@ -267,12 +267,12 @@
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             @foreach($features as $index => $feature)
             <div class="p-6 rounded-2xl border border-gray-200 dark:border-soft/5 bg-white dark:bg-ocean/20 hover:border-transparent hover:shadow-lg dark:hover:shadow-2xl transition-all duration-300 group animate-up">
-                <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-colors duration-300"
-                     style="background: {{ $accent }}10; color: {{ $accent }};">
+                <div class="w-12 h-12 rounded-xl flex items-center justify-center mb-4 transition-colors duration-300 accent-text"
+                     style="background: {{ $accent }}10; --accent: {{ $accent }};">
                     <x-product-icon :icon="$feature['icon'] ?? 'star'" class="w-6 h-6" />
                 </div>
                 <h3 class="text-lg font-bold text-midnight dark:text-white mb-2">{{ $feature['title'] }}</h3>
-                <p class="text-sm text-soft-dark/70 dark:text-soft/50 leading-relaxed">{{ $feature['description'] }}</p>
+                <p class="text-sm text-soft-dark/70 dark:text-soft/60 leading-relaxed">{{ $feature['description'] }}</p>
             </div>
             @endforeach
         </div>
@@ -308,7 +308,7 @@
                 @endif
 
                 <h3 class="text-lg font-bold text-white mb-2">{{ $step['title'] }}</h3>
-                <p class="text-sm text-soft/50 leading-relaxed">{{ $step['description'] }}</p>
+                <p class="text-sm text-soft/60 leading-relaxed">{{ $step['description'] }}</p>
             </div>
             @endforeach
         </div>
@@ -322,11 +322,11 @@
 <section class="py-16 lg:py-20 bg-soft-light dark:bg-midnight/80">
     <div class="max-w-4xl mx-auto px-6 lg:px-8">
         <div class="animate-up">
-            <h2 class="text-sm font-bold uppercase tracking-[0.2em] mb-6" style="color: {{ $accent }};">Tech Stack</h2>
+            <h2 class="text-sm font-bold uppercase tracking-[0.2em] mb-6 accent-text" style="--accent: {{ $accent }};">Tech Stack</h2>
             <div class="flex flex-wrap gap-3">
                 @foreach($product->technologies as $tech)
-                <span class="tech-pill-accent px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 hover:-translate-y-0.5"
-                      style="background: {{ $accent }}10; color: {{ $accent }}; border: 1px solid {{ $accent }}20;">
+                <span class="tech-pill-accent px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 accent-text"
+                      style="background: {{ $accent }}10; --accent: {{ $accent }}; border: 1px solid {{ $accent }}20;">
                     {{ $tech }}
                 </span>
                 @endforeach
@@ -335,11 +335,11 @@
 
         @if($product->tags->count())
         <div class="mt-8 animate-up">
-            <h3 class="text-sm font-bold uppercase tracking-[0.2em] text-soft-dark/50 dark:text-soft/40 mb-4">Tags</h3>
+            <h3 class="text-sm font-bold uppercase tracking-[0.2em] text-soft-dark dark:text-soft/70 mb-4">Tags</h3>
             <div class="flex flex-wrap gap-2">
                 @foreach($product->tags as $tag)
-                <span class="px-3 py-1 text-xs font-medium rounded-full"
-                      style="background: {{ $tag->color }}15; color: {{ $tag->color }}; border: 1px solid {{ $tag->color }}25;">
+                <span class="px-3 py-1 text-xs font-medium rounded-full accent-text"
+                      style="background: {{ $tag->color }}15; --accent: {{ $tag->color }}; border: 1px solid {{ $tag->color }}25;">
                     {{ $tag->name }}
                 </span>
                 @endforeach
@@ -385,14 +385,14 @@
                 <div class="text-center mb-8">
                     <h3 class="text-xl font-bold text-white mb-2">{{ $tier['name'] }}</h3>
                     @if(!empty($tier['description']))
-                    <p class="text-sm text-soft/50 mb-4">{{ $tier['description'] }}</p>
+                    <p class="text-sm text-soft/60 mb-4">{{ $tier['description'] }}</p>
                     @endif
                     <div class="flex items-baseline justify-center gap-1">
                         @if(!empty($tier['price']) && $tier['price'] !== null)
                         <span class="text-5xl font-black" style="color: {{ $isHighlighted ? $accent : 'white' }};">
                             ${{ $tier['price'] }}
                         </span>
-                        <span class="text-soft/50 text-sm">{{ $tier['billing_period'] ?? '' }}</span>
+                        <span class="text-soft/60 text-sm">{{ $tier['billing_period'] ?? '' }}</span>
                         @else
                         <span class="text-4xl font-black" style="color: {{ $isHighlighted ? $accent : 'white' }};">Custom</span>
                         @endif
@@ -449,7 +449,7 @@
 <section class="py-16 lg:py-24 bg-soft-light dark:bg-midnight">
     <div class="max-w-4xl mx-auto px-6 lg:px-8">
         <div class="animate-up">
-            <h2 class="text-sm font-bold uppercase tracking-[0.2em] mb-8" style="color: {{ $accent }};">Features & Overview</h2>
+            <h2 class="text-sm font-bold uppercase tracking-[0.2em] mb-8 accent-text" style="--accent: {{ $accent }};">Features & Overview</h2>
             <div class="prose prose-lg dark:prose-invert max-w-none">
                 {!! $product->rendered_description !!}
             </div>
@@ -466,7 +466,7 @@
 
     <div class="max-w-5xl mx-auto px-6 lg:px-8 relative z-10">
         <div class="text-center mb-12 animate-up">
-            <h2 class="text-sm font-bold uppercase tracking-[0.2em] mb-3" style="color: {{ $accent }};">Impact</h2>
+            <h2 class="text-sm font-bold uppercase tracking-[0.2em] mb-3 accent-text" style="--accent: {{ $accent }};">Impact</h2>
             <p class="text-2xl font-bold text-midnight dark:text-white">Key Metrics</p>
         </div>
 
@@ -477,7 +477,7 @@
                 {{ $product->primary_metric_value }}
             </div>
             @if($product->primary_metric_label)
-            <p class="text-sm font-semibold uppercase tracking-[0.15em] text-soft-dark/50 dark:text-soft/50 mt-2">{{ $product->primary_metric_label }}</p>
+            <p class="text-sm font-semibold uppercase tracking-[0.15em] text-soft-dark dark:text-soft/80 mt-2">{{ $product->primary_metric_label }}</p>
             @endif
         </div>
         @endif
@@ -495,7 +495,7 @@
             <div class="text-center p-6 rounded-xl border border-gray-200 dark:border-soft/5 bg-white dark:bg-ocean/20 animate-up"
                  x-data="metricCountUp" data-value="{{ $metric['value'] }}">
                 <div class="font-black mb-2 leading-snug {{ $valSize }} {{ $index % 2 === 0 ? 'text-teal' : 'text-sunset' }}" x-text="displayValue">{{ $metric['value'] }}</div>
-                <p class="text-xs font-semibold uppercase tracking-wider text-soft-dark dark:text-soft/60 mt-1">{{ $metric['label'] }}</p>
+                <p class="text-xs font-semibold uppercase tracking-wider text-soft-dark dark:text-soft/80 mt-1">{{ $metric['label'] }}</p>
             </div>
             @endforeach
         </div>
@@ -511,7 +511,7 @@
 <section class="py-16 lg:py-24 bg-white dark:bg-midnight" x-data="{ openFaq: null }">
     <div class="max-w-3xl mx-auto px-6 lg:px-8">
         <div class="text-center mb-14 animate-up">
-            <span class="badge" style="color: {{ $accent }}; border-color: {{ $accent }}40; background: {{ $accent }}10;">FAQ</span>
+            <span class="badge accent-text" style="--accent: {{ $accent }}; border-color: {{ $accent }}40; background: {{ $accent }}10;">FAQ</span>
             <h2 class="section-title text-midnight dark:text-white mt-4">Frequently Asked Questions</h2>
         </div>
 
@@ -531,7 +531,7 @@
                 <div x-show="openFaq === {{ $index }}"
                      x-collapse
                      x-cloak>
-                    <div class="px-6 pb-5 text-sm text-soft-dark/70 dark:text-soft/50 leading-relaxed">
+                    <div class="px-6 pb-5 text-sm text-soft-dark/70 dark:text-soft/60 leading-relaxed">
                         {{ $item['answer'] }}
                     </div>
                 </div>
@@ -630,8 +630,8 @@
 
                     <div class="p-6">
                         @if($relatedProduct->category)
-                        <span class="inline-block px-3 py-1 text-xs font-medium rounded-full mb-3"
-                              style="background: {{ $relatedProduct->category->color }}15; color: {{ $relatedProduct->category->color }};">
+                        <span class="inline-block px-3 py-1 text-xs font-medium rounded-full mb-3 accent-text accent-text-lift"
+                              style="background: {{ $relatedProduct->category->color }}15; --accent: {{ $relatedProduct->category->color }};">
                             {{ $relatedProduct->category->name }}
                         </span>
                         @endif
@@ -640,14 +640,14 @@
                             {{ $relatedProduct->title }}
                         </h3>
 
-                        <p class="text-sm text-soft-dark dark:text-soft/60 mb-4 line-clamp-2">
+                        <p class="text-sm text-soft-dark dark:text-soft/80 mb-4 line-clamp-2">
                             {{ $relatedProduct->short_description }}
                         </p>
 
                         @if($relatedProduct->technologies)
                         <div class="flex flex-wrap gap-1.5">
                             @foreach(array_slice($relatedProduct->technologies, 0, 3) as $tech)
-                            <span class="px-2 py-0.5 text-xs rounded bg-soft/10 dark:bg-soft/5 text-soft-dark dark:text-soft/60">
+                            <span class="px-2 py-0.5 text-xs rounded bg-soft/10 dark:bg-soft/5 text-soft-dark dark:text-soft/80">
                                 {{ $tech }}
                             </span>
                             @endforeach
@@ -694,7 +694,7 @@
             <div class="flex items-center justify-between p-6 border-b border-soft/10">
                 <div>
                     <h2 class="text-xl font-bold text-white">Schedule a Demo</h2>
-                    <p class="text-sm text-soft/50 mt-0.5">{{ $product->title }} · <span x-text="duration"></span> min</p>
+                    <p class="text-sm text-soft/60 mt-0.5">{{ $product->title }} · <span x-text="duration"></span> min</p>
                 </div>
                 <button @click="closeModal()" class="text-soft/40 hover:text-white transition-colors">
                     <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -731,12 +731,12 @@
                     {{-- Month navigation --}}
                     <div class="flex items-center justify-between mb-5">
                         <button @click="prevMonth()" :disabled="!canGoPrev()"
-                                class="p-2 rounded-lg text-soft/50 hover:text-teal hover:bg-teal/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
+                                class="p-2 rounded-lg text-soft/60 hover:text-teal hover:bg-teal/10 disabled:opacity-30 disabled:cursor-not-allowed transition-colors">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
                         </button>
                         <span class="font-bold text-white" x-text="monthLabel()"></span>
                         <button @click="nextMonth()"
-                                class="p-2 rounded-lg text-soft/50 hover:text-teal hover:bg-teal/10 transition-colors">
+                                class="p-2 rounded-lg text-soft/60 hover:text-teal hover:bg-teal/10 transition-colors">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
                         </button>
                     </div>

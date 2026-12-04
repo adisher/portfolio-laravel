@@ -29,9 +29,9 @@
     <div class="relative z-10 max-w-4xl mx-auto px-6 lg:px-8 py-20 pt-32">
         <nav class="flex mb-8 animate-up" aria-label="Breadcrumb">
             <ol class="inline-flex items-center space-x-2 text-sm">
-                <li><a href="{{ route('home') }}" class="text-soft/60 hover:text-teal transition-colors">Home</a></li>
+                <li><a href="{{ route('home') }}" class="inline-block py-2.5 text-soft/80 hover:text-teal transition-colors">Home</a></li>
                 <li class="text-soft/40">/</li>
-                <li><a href="{{ route('products.show', $product->slug) }}" class="text-soft/60 hover:text-teal transition-colors">{{ $product->title }}</a></li>
+                <li><a href="{{ route('products.show', $product->slug) }}" class="inline-block py-2.5 text-soft/80 hover:text-teal transition-colors">{{ $product->title }}</a></li>
                 <li class="text-soft/40">/</li>
                 <li class="text-soft/80">{{ $page->title }}</li>
             </ol>

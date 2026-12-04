@@ -67,15 +67,15 @@
                             <div class="p-6 flex-1">
                                 {{-- Meta row --}}
                                 <div class="flex flex-wrap items-center gap-2 mb-3">
-                                    <span class="inline-block px-3 py-1 text-xs font-medium rounded-full"
-                                        style="background-color: {{ $post->category->color }}20; color: {{ $post->category->color }}">
+                                    <span class="inline-block px-3 py-1 text-xs font-medium rounded-full border text-midnight dark:text-soft-light"
+                                        style="background-color: {{ $post->category->color }}20; border-color: {{ $post->category->color }}66">
                                         {{ $post->category->name }}
                                     </span>
-                                    <time class="text-sm text-soft-dark dark:text-soft/60">
+                                    <time class="text-sm text-soft-dark dark:text-soft">
                                         {{ $post->published_at->format('M j, Y') }}
                                     </time>
                                     <span class="text-soft-dark/40 dark:text-soft/30">•</span>
-                                    <span class="text-sm text-soft-dark dark:text-soft/60">
+                                    <span class="text-sm text-soft-dark dark:text-soft">
                                         {{ $post->reading_time }} min read
                                     </span>
                                 </div>
@@ -106,7 +106,7 @@
                                 {{-- Footer row --}}
                                 <div class="flex items-center justify-between pt-2 border-t border-soft-dark/10 dark:border-soft/10">
                                     <a href="{{ route('blog.show', $post->slug) }}"
-                                        class="text-teal hover:text-teal/80 font-medium text-sm transition-colors duration-200 flex items-center gap-1">
+                                        class="min-h-[44px] text-teal hover:text-teal/80 font-medium text-sm transition-colors duration-200 flex items-center gap-1">
                                         Read More
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3"/>
@@ -116,8 +116,8 @@
                                     @if($post->tags->count())
                                     <div class="flex flex-wrap gap-1">
                                         @foreach($post->tags->take(3) as $tag)
-                                        <span class="text-xs px-2 py-1 rounded-full"
-                                            style="background-color: {{ $tag->color }}20; color: {{ $tag->color }}">
+                                        <span class="text-xs px-2 py-1 rounded-full border text-midnight dark:text-soft-light"
+                                            style="background-color: {{ $tag->color }}20; border-color: {{ $tag->color }}66">
                                             {{ $tag->name }}
                                         </span>
                                         @endforeach
@@ -184,7 +184,7 @@
                         @foreach($categories as $category)
                         <li>
                             <a href="{{ route('blog.category', $category->slug) }}"
-                                class="flex items-center justify-between text-soft-dark dark:text-soft hover:text-teal dark:hover:text-teal transition-colors text-sm">
+                                class="flex items-center justify-between min-h-[44px] text-soft-dark dark:text-soft hover:text-teal dark:hover:text-teal transition-colors text-sm">
                                 <span>{{ $category->name }}</span>
                                 <span class="text-xs bg-soft-light dark:bg-midnight-light text-soft-dark dark:text-soft px-2 py-0.5 rounded-full">
                                     {{ $category->blog_posts_count }}
@@ -203,8 +203,8 @@
                     <div class="flex flex-wrap gap-2">
                         @foreach($popularTags as $tag)
                         <a href="{{ route('blog.search') }}?q={{ urlencode($tag->name) }}"
-                            class="inline-block px-3 py-1 text-xs font-medium rounded-full hover:opacity-80 transition-opacity"
-                            style="background-color: {{ $tag->color }}20; color: {{ $tag->color }}">
+                            class="inline-block px-3 py-1 text-xs font-medium rounded-full hover:opacity-80 transition-opacity border text-midnight dark:text-soft-light inline-flex items-center min-h-[36px] lg:min-h-[32px]"
+                            style="background-color: {{ $tag->color }}20; border-color: {{ $tag->color }}66">
                             {{ $tag->name }}
                         </a>
                         @endforeach
@@ -237,7 +237,7 @@
                                         {{ Str::limit($recentPost->title, 60) }}
                                     </a>
                                 </h4>
-                                <p class="text-xs text-soft-dark dark:text-soft/50">
+                                <p class="text-xs text-soft-dark dark:text-soft">
                                     {{ $recentPost->published_at->format('M j, Y') }}
                                 </p>
                             </div>

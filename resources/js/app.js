@@ -18,33 +18,31 @@ import 'swiper/css/effect-fade';
 // ==========================================================================
 
 // Dark Mode Toggle Component
+// Dark is the default for every visitor without a saved choice, whatever
+// their OS setting. A saved choice (localStorage.theme = 'dark' | 'light')
+// always wins. The desktop and mobile toggles are separate Alpine instances,
+// so they stay in sync through the 'theme-changed' window event.
+const readSavedTheme = () => {
+    try { return localStorage.getItem('theme'); } catch (e) { return null; }
+};
+
 Alpine.data('darkMode', () => ({
-    isDark: false,
+    isDark: true,
 
     init() {
-        // Check localStorage first, then system preference
-        const stored = localStorage.getItem('theme');
-        if (stored) {
-            this.isDark = stored === 'dark';
-        } else {
-            this.isDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        }
+        this.isDark = readSavedTheme() !== 'light';
         this.apply();
 
-        // Listen for system preference changes (only if no stored preference)
-        window.matchMedia('(prefers-color-scheme: dark)')
-            .addEventListener('change', e => {
-                if (!localStorage.getItem('theme')) {
-                    this.isDark = e.matches;
-                    this.apply();
-                }
-            });
+        window.addEventListener('theme-changed', e => {
+            this.isDark = e.detail.isDark;
+        });
     },
 
     toggle() {
         this.isDark = !this.isDark;
-        localStorage.setItem('theme', this.isDark ? 'dark' : 'light');
+        try { localStorage.setItem('theme', this.isDark ? 'dark' : 'light'); } catch (e) {}
         this.apply();
+        window.dispatchEvent(new CustomEvent('theme-changed', { detail: { isDark: this.isDark } }));
     },
 
     apply() {

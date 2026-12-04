@@ -85,6 +85,25 @@
     .dark ::selection {
         @apply bg-teal/40 text-soft-light;
     }
+
+    /* Keyboard focus: visible ring on every interactive element, both themes.
+       :focus-visible keeps it off for mouse clicks. */
+    :focus-visible {
+        outline: 2px solid #41EAD4;
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    html:not(.dark) :focus-visible {
+        outline-color: #116B66;
+    }
+
+    /* Skip link target and inputs that already draw their own ring */
+    input:focus-visible,
+    textarea:focus-visible,
+    select:focus-visible {
+        outline-offset: 0;
+    }
 }
 
 /* ==========================================================================
@@ -98,15 +117,15 @@
     }
 
     .nav-link.active {
-        @apply text-teal dark:text-teal;
+        @apply text-teal;
     }
 
     .mobile-nav-link {
-        @apply text-soft-dark dark:text-soft hover:text-teal dark:hover:text-teal block px-3 py-2 rounded-md text-base font-medium transition-colors duration-200;
+        @apply text-soft-dark dark:text-soft hover:text-teal dark:hover:text-teal block px-3 py-3 rounded-md text-base font-medium transition-colors duration-200;
     }
 
     .mobile-nav-link.active {
-        @apply text-teal dark:text-teal;
+        @apply text-teal;
     }
 
     /* ---------- Buttons ---------- */
@@ -302,7 +321,7 @@
     }
 
     .filter-btn {
-        @apply px-4 py-2 text-sm font-medium text-soft-dark dark:text-soft bg-soft-light dark:bg-midnight-light border border-soft/30 dark:border-soft/10 rounded-lg hover:border-teal hover:text-teal transition-colors;
+        @apply px-4 py-3 text-sm font-medium text-soft-dark dark:text-soft bg-soft-light dark:bg-midnight-light border border-soft/30 dark:border-soft/10 rounded-lg hover:border-teal hover:text-teal transition-colors;
     }
 
     .filter-btn.active {
@@ -1088,4 +1107,71 @@
 /* Radial gradient utility */
 .bg-gradient-radial {
     background: radial-gradient(circle, var(--tw-gradient-from) 0%, var(--tw-gradient-to) 70%);
+}
+
+
+/* ==========================================================================
+   Light-mode contrast for brand-colored text
+   --------------------------------------------------------------------------
+   Brand teal (#41EAD4) and sunset (#FF6B35) are built for the midnight
+   background. As text on the light theme they measure 1.4:1 and 2.6:1, far
+   below WCAG AA. In light mode only, text that uses them is drawn with the
+   deeper shade of the same hue (teal-800 6.3:1, sunset-800 6.7:1 on white).
+   Sections that stay dark in both themes opt out with `.surface-dark`, and so
+   do the always-dark backgrounds listed below.
+   ========================================================================== */
+html:not(.dark) .text-teal,
+html:not(.dark) .nav-link.active,
+html:not(.dark) .mobile-nav-link.active,
+html:not(.dark) .badge-teal,
+html:not(.dark) .hover\:text-teal:hover,
+html:not(.dark) .group:hover .group-hover\:text-teal {
+    color: #116B66;
+}
+
+html:not(.dark) .text-sunset,
+html:not(.dark) .badge-sunset,
+html:not(.dark) .hover\:text-sunset:hover {
+    color: #9E3D18;
+}
+
+html:not(.dark) :is(.surface-dark, footer, .bg-midnight, .bg-midnight-dark, .bg-ocean, .bg-gray-900, .bg-gray-950) .text-teal,
+html:not(.dark) :is(.surface-dark, footer, .bg-midnight, .bg-midnight-dark, .bg-ocean, .bg-gray-900, .bg-gray-950) .badge-teal,
+html:not(.dark) :is(.surface-dark, footer, .bg-midnight, .bg-midnight-dark, .bg-ocean, .bg-gray-900, .bg-gray-950) .hover\:text-teal:hover,
+html:not(.dark) :is(.surface-dark, footer, .bg-midnight, .bg-midnight-dark, .bg-ocean, .bg-gray-900, .bg-gray-950) .group:hover .group-hover\:text-teal,
+html:not(.dark) .surface-dark.text-teal {
+    color: #41EAD4;
+}
+
+html:not(.dark) :is(.surface-dark, footer, .bg-midnight, .bg-midnight-dark, .bg-ocean, .bg-gray-900, .bg-gray-950) .text-sunset,
+html:not(.dark) :is(.surface-dark, footer, .bg-midnight, .bg-midnight-dark, .bg-ocean, .bg-gray-900, .bg-gray-950) .badge-sunset,
+html:not(.dark) :is(.surface-dark, footer, .bg-midnight, .bg-midnight-dark, .bg-ocean, .bg-gray-900, .bg-gray-950) .hover\:text-sunset:hover,
+html:not(.dark) .surface-dark.text-sunset {
+    color: #FF6B35;
+}
+
+html:not(.dark) :is(.surface-dark, footer) :focus-visible {
+    outline-color: #41EAD4;
+}
+
+/* Owner-chosen accent colors (project / product / tag colors) set inline as
+   --accent. On the light theme they are mixed toward midnight so any accent
+   stays readable as text (teal lands near 6:1 on white). */
+.accent-text {
+    color: var(--accent);
+}
+
+html:not(.dark) .accent-text {
+    color: color-mix(in srgb, var(--accent) 45%, #0D1B2A);
+}
+
+/* Small accent labels on dark surfaces: lift dark accents toward white */
+.dark .accent-text-lift {
+    color: color-mix(in srgb, var(--accent) 65%, #FFFFFF);
+}
+
+/* Dark theme: brand sunset on ocean cards measures 4.2:1 (3.8:1 on a sunset
+   tint). The lighter sunset keeps the hue and clears AA. */
+.dark :is(.card, .bg-ocean) :is(.text-sunset, .badge-sunset) {
+    color: #FF8A5C;
 }

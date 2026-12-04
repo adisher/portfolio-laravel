@@ -136,8 +136,8 @@
                     <div class="p-6">
                         {{-- Category --}}
                         @if($product->category)
-                        <span class="inline-block text-[10px] font-semibold uppercase tracking-wider mb-2"
-                              style="color: {{ $product->category->color ?? '#41EAD4' }};">
+                        <span class="inline-block text-xs font-semibold uppercase tracking-wider mb-2 accent-text accent-text-lift"
+                              style="--accent: {{ $product->category->color ?? '#41EAD4' }};">
                             {{ $product->category->name }}
                         </span>
                         @endif
@@ -189,8 +189,8 @@
                     {!! $skill->icon !!}
                 </div>
                 @else
-                <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                     style="background: {{ $skill->color }}20; color: {{ $skill->color }}">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 border text-midnight dark:text-soft-light"
+                     style="background-color: {{ $skill->color }}20; border-color: {{ $skill->color }}66">
                     <span class="font-bold text-xs">{{ substr($skill->name, 0, 2) }}</span>
                 </div>
                 @endif
@@ -205,8 +205,8 @@
                     {!! $skill->icon !!}
                 </div>
                 @else
-                <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                     style="background: {{ $skill->color }}20; color: {{ $skill->color }}">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 border text-midnight dark:text-soft-light"
+                     style="background-color: {{ $skill->color }}20; border-color: {{ $skill->color }}66">
                     <span class="font-bold text-xs">{{ substr($skill->name, 0, 2) }}</span>
                 </div>
                 @endif
@@ -450,7 +450,7 @@
                 @endif
                 <div class="p-6">
                     <div class="flex items-center gap-3 mb-4">
-                        <span class="badge" style="background: {{ $post->category->color }}15; color: {{ $post->category->color }}">
+                        <span class="badge border text-midnight dark:text-soft-light" style="background-color: {{ $post->category->color }}15; border-color: {{ $post->category->color }}66">
                             {{ $post->category->name }}
                         </span>
                         <span class="text-sm text-soft-dark dark:text-soft">
@@ -464,7 +464,7 @@
                         {{ $post->excerpt }}
                     </p>
                     <div class="flex items-center justify-between">
-                        <a href="{{ route('blog.show', $post->slug) }}" class="text-teal font-medium text-sm hover:text-teal-dark transition-colors">
+                        <a href="{{ route('blog.show', $post->slug) }}" class="inline-flex items-center min-h-[44px] text-teal font-medium text-sm hover:text-teal-dark transition-colors">
                             Read More →
                         </a>
                         <span class="text-sm text-soft-dark dark:text-soft">
@@ -572,7 +572,7 @@
                                 {{-- Role progression --}}
                                 <template x-if="activeTestimonial?.client_role">
                                     <div class="mb-5 py-3 border-t border-soft/10 dark:border-soft/5">
-                                        <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-teal/60 mb-1.5">My Role</p>
+                                        <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-teal/90 mb-1.5">My Role</p>
                                         <p class="text-sm font-semibold text-midnight dark:text-soft-light"
                                            x-text="activeTestimonial.client_role"></p>
                                         <template x-if="activeTestimonial?.role_description">
@@ -664,7 +664,7 @@
                                 {{-- Role progression --}}
                                 @if($testimonial->client_role)
                                 <div class="mb-3 py-2.5 border-t border-soft/10 dark:border-soft/5">
-                                    <p class="text-[10px] font-semibold uppercase tracking-[0.2em] text-teal/60 mb-1">My Role</p>
+                                    <p class="text-[11px] font-semibold uppercase tracking-[0.2em] text-teal/90 mb-1">My Role</p>
                                     <p class="text-sm font-semibold text-midnight dark:text-soft-light">{{ $testimonial->client_role }}</p>
                                     @if($testimonial->role_description)
                                     <p class="text-xs text-soft-dark dark:text-soft/70 mt-1 leading-relaxed">{{ $testimonial->role_description }}</p>
