@@ -131,6 +131,12 @@ Schedule::command('social:reels-timeout')
     ->onOneServer()
     ->runInBackground();
 
+// Finish an automatic voice fix that did not run right after its render.
+Schedule::command('social:reels-voice-fix')
+    ->everyTenMinutes()
+    ->onOneServer()
+    ->runInBackground();
+
 /*
 |--------------------------------------------------------------------------
 | Demo Scheduling Automation

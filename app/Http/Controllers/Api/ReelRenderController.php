@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\SocialDraft;
 use App\Models\SocialStudioSettings;
 use App\Services\Social\ReelDraftService;
+use App\Services\Social\ReelVoiceFixService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -17,7 +18,7 @@ use Illuminate\Support\Str;
  */
 class ReelRenderController extends Controller
 {
-    public function __construct(private ReelDraftService $reels) {}
+    public function __construct(private ReelDraftService $reels, private ReelVoiceFixService $voiceFix) {}
 
     public function show(SocialDraft $draft)
     {
@@ -144,15 +145,31 @@ class ReelRenderController extends Controller
             foreach ($scenes as $i => $scene) {
                 $scenes[$i]['duration_seconds'] = round((float) $sceneSeconds[$i], 1);
             }
-            $draft->update(['script' => ['scenes' => $scenes]]);
+            // Merge, never replace: the script also holds this reel's own
+            // pronunciations, which this used to wipe after every render.
+            $draft->update(['script' => ['scenes' => $scenes] + ($draft->script ?? [])]);
         }
 
         // What the speech check heard per scene, for the review page.
         $report = json_decode((string) ($validated['report'] ?? ''), true);
         $draft->update(['render_report' => is_array($report) ? $report : null]);
 
-        $this->reels->markRendered($draft, $video, $cover, (int) round($validated['duration_seconds']));
+        // Red words: let the AI sort them and, if needed, fix this reel's
+        // pronunciations and render once more before the owner is emailed.
+        // Runs after this response, so the render job isn't kept waiting.
+        $fix = $this->voiceFix->wanted($draft->fresh());
+        $this->reels->markRendered($draft, $video, $cover, (int) round($validated['duration_seconds']), notify: ! $fix);
         Storage::disk('public')->delete($old);
+
+        if (($draft->voice_fix['status'] ?? null) === 'rerendering') {
+            $draft->update(['voice_fix' => ['status' => 'done'] + $draft->voice_fix]);
+        }
+
+        if ($fix) {
+            $draft->update(['voice_fix' => ['status' => 'pending', 'at' => now()->toIso8601String()]]);
+            $id = $draft->id;
+            dispatch(fn () => app(ReelVoiceFixService::class)->run(SocialDraft::findOrFail($id)))->afterResponse();
+        }
 
         return response()->json(['ok' => true, 'review_url' => route('admin.social.reels.show', $draft)]);
     }

@@ -27,6 +27,7 @@ class SocialDraft extends Model
         'blog_post_id', 'kind', 'status', 'script', 'captions',
         'video_path', 'cover_path', 'duration_seconds', 'error',
         'render_requested_at', 'rendered_at', 'render_report',
+        'voice_fix', 'voice_fix_round',
     ];
 
     protected $casts = [
@@ -35,6 +36,7 @@ class SocialDraft extends Model
         'duration_seconds'    => 'integer',
         'render_requested_at' => 'datetime',
         'render_report'       => 'array',
+        'voice_fix'           => 'array',
         'rendered_at'         => 'datetime',
     ];
 
@@ -66,6 +68,13 @@ class SocialDraft extends Model
     }
 
     /** @return array<int, array{0: string, 1: string}> This reel's own pronunciations. */
+    /** Words the last render's speech check did not hear as written. */
+    public function redWordCount(): int
+    {
+        return collect($this->render_report['scenes'] ?? [])
+            ->sum(fn ($s) => collect($s['words'] ?? [])->where('ok', false)->count());
+    }
+
     public function pronunciations(): array
     {
         return $this->script['pronunciations'] ?? [];

@@ -316,6 +316,47 @@
     </form>
 </div>
 
+{{-- Automatic voice fix: what the AI decided about the last render's red words --}}
+@php $fix = $draft->voice_fix; @endphp
+@if($fix)
+    @php
+        $labels = ['false_alarm' => ['Heard right', 'bg-green-100 text-green-800'], 'mispronounced' => ['Fixed', 'bg-amber-100 text-amber-800'], 'slip' => ['Slip, re-spoken', 'bg-blue-100 text-blue-800']];
+        $state = [
+            'pending'     => 'Checking the red words now. The reel email follows once it is done.',
+            'rerendering' => 'Rendering once more with the fixes below. You will get the email when it is ready.',
+            'done'        => $draft->voice_fix_round ? 'Done. This is the video after the fixes below.' : 'Done.',
+            'failed'      => 'The check could not run (AI unavailable or over budget). The red words below are as the render left them.',
+        ][$fix['status'] ?? ''] ?? '';
+    @endphp
+    <div class="admin-card p-6 mt-6">
+        <h2 class="text-lg font-medium text-gray-900 dark:text-white mb-1">Automatic voice fix</h2>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">After a render with red words, the AI sorts each one and fixes this reel's pronunciations where the voice really got it wrong, then renders once more. {{ $state }}</p>
+        @if(! empty($fix['verdicts']))
+            <ul class="space-y-1 text-sm mb-3">
+                @foreach($fix['verdicts'] as $v)
+                    <li class="flex flex-wrap items-baseline gap-2">
+                        <span class="text-xs px-2 py-0.5 rounded-full {{ $labels[$v['verdict']][1] ?? '' }}">{{ $labels[$v['verdict']][0] ?? $v['verdict'] }}</span>
+                        <span class="text-gray-900 dark:text-white">Scene {{ $v['scene'] }}: <strong>{{ $v['word'] }}</strong></span>
+                        <span class="text-gray-500 dark:text-gray-400">{{ $v['note'] }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+        @foreach(['added' => 'Added to this reel', 'removed' => 'Removed from this reel'] as $key => $title)
+            @if(! empty($fix[$key]))
+                <p class="text-sm text-gray-600 dark:text-gray-300"><span class="font-medium">{{ $title }}:</span>
+                    @foreach($fix[$key] as $p)<span class="font-mono">{{ $p[0] }} = {{ $p[1] }}</span>@if(! $loop->last), @endif @endforeach
+                </p>
+            @endif
+        @endforeach
+        @if(! empty($fix['skipped']))
+            <p class="text-xs text-gray-400 mt-1">Not applied:
+                @foreach($fix['skipped'] as $p){{ $p[0] }} = {{ $p[1] }} ({{ $p[2] }})@if(! $loop->last); @endif @endforeach
+            </p>
+        @endif
+    </div>
+@endif
+
 {{-- Voice check: what the speech check heard in the last render --}}
 @php $report = $draft->render_report; @endphp
 @if($report && ! empty($report['scenes']))
@@ -330,8 +371,8 @@
             </span>
         </div>
         <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-            After rendering, a speech recogniser listened to each line. Words it heard differently are marked red: usually a mispronunciation.
-            Click a red word to add it to this reel's pronunciations, type how it should be said, save, and render again.
+            After rendering, a speech recogniser listened to each line. Words it heard differently are marked red; many are the recogniser writing a word differently, and the automatic voice fix above sorts them.
+            To change a word yourself, click it, type how it should be said, save, and render again.
             The recogniser can miss a slightly odd pronunciation, so trust your ears too.
         </p>
 
@@ -364,7 +405,7 @@
                         <p class="text-xs text-red-700 dark:text-red-400 mt-1">The line ends while still sounding ({{ $line['ending']['tail_db'] }} dB): the last word may be cut. Listen to this scene.</p>
                     @endif
                     @if(! empty($line['stopped_early']))
-                        <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">Stopped retrying: {{ $line['stopped_early'] }}. Add the red word(s) to this reel's pronunciations.</p>
+                        <p class="text-xs text-amber-700 dark:text-amber-400 mt-1">Stopped retrying: {{ $line['stopped_early'] }}.</p>
                     @endif
                 </div>
             @endforeach

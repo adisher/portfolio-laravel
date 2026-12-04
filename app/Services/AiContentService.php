@@ -891,6 +891,99 @@ PROMPT;
         }
     }
 
+    /**
+     * Sort a render's red words (false alarm, mispronounced, slip) and say how
+     * to change this reel's pronunciation list. $lines: per scene, the script,
+     * what the voice was given, what was heard and the red words.
+     *
+     * @return array{verdicts: array, add: array, remove: array}|null
+     */
+    public function reviewReelVoice(array $lines, array $reelEntries, array $settled, ?int $postId = null): ?array
+    {
+        if (!$this->isEnabled()) {
+            Log::warning('Reel voice review skipped: AI disabled or budget exhausted');
+            return null;
+        }
+
+        $model = config('social.reels.ai_model', $this->model);
+        $string = ['type' => 'string'];
+        $schema = [
+            'type' => 'object',
+            'properties' => [
+                'verdicts' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => [
+                            'scene'   => ['type' => 'integer'],
+                            'word'    => $string,
+                            'verdict' => ['type' => 'string', 'enum' => ['false_alarm', 'mispronounced', 'slip']],
+                            'note'    => $string,
+                        ],
+                        'required' => ['scene', 'word', 'verdict', 'note'],
+                        'additionalProperties' => false,
+                    ],
+                ],
+                'add' => [
+                    'type' => 'array',
+                    'items' => [
+                        'type' => 'object',
+                        'properties' => ['word' => $string, 'say' => $string],
+                        'required' => ['word', 'say'],
+                        'additionalProperties' => false,
+                    ],
+                ],
+                'remove' => ['type' => 'array', 'items' => $string],
+            ],
+            'required' => ['verdicts', 'add', 'remove'],
+            'additionalProperties' => false,
+        ];
+
+        $fmt = fn (array $pairs) => $pairs ? implode("\n", array_map(fn ($p) => "{$p[0]} = {$p[1]}", $pairs)) : '(none)';
+        $scenes = collect($lines)->map(fn ($l) => "Scene {$l['scene']}\n  Script: {$l['script']}\n  Given to the voice: {$l['spoken']}\n  Heard: {$l['heard']}\n  Red words: " . implode(', ', $l['red']))->implode("\n\n");
+
+        $prompt = <<<PROMPT
+A short video's voiceover was made with a text-to-speech voice (a clone of the owner's voice). Each line's script went through a pronunciation list ("word = how to say it", only for the voice), was spoken, then transcribed by a speech recogniser (Whisper). Words the recogniser did not hear as written are red. Decide for each red word what happened, and fix this reel's pronunciation list where the voice really said something wrong.
+
+Verdicts:
+- false_alarm: the voice very likely said it right; the recogniser just wrote it differently. Examples: "Q" for "queue", "U" for "you", "50 ,000" for "50,000", "AppState" for "app state", "Cash" for "Cache", different capitals or punctuation, a number written as digits or words.
+- mispronounced: the voice said it wrong. Usually a name, acronym or term it misreads, or a pronunciation entry that made it worse (a word chopped into pieces, like "pro -me -the -us" heard for an entry "Prometheus = Pro mee thee us").
+- slip: a random slip on an ordinary small word ("at" for "a", a dropped "the"). Another take usually fixes it; no entry.
+
+How to fix:
+- add: a new entry for a mispronounced word. "word" must appear exactly as written in a script line. "say" must be real English words, or capital letters with spaces for an acronym ("H P A"). Never split a word into syllables and never invent phonetic spellings: "Pro mee thee us", "Red iss" and "Kuber nettys" are wrong.
+- remove: an entry of this reel that caused a problem. Prefer removing over replacing when the voice says the plain word correctly; it knows common tech names (Prometheus, Redis, Kubernetes, Grafana, PostgreSQL, Laravel).
+- Leave add and remove empty when every red word is a false alarm or a slip.
+- Never add or remove any of these settled words; they are applied to every reel:
+{$fmt($settled)}
+
+This reel's own pronunciation list:
+{$fmt($reelEntries)}
+
+The lines:
+
+{$scenes}
+PROMPT;
+
+        try {
+            $response = $this->callApi($prompt, 2000, $model, [
+                'output_config' => ['format' => ['type' => 'json_schema', 'schema' => $schema]],
+            ]);
+            if (!$response) {
+                return null;
+            }
+
+            $this->budgetService->logUsage('social_reel_voice_review', $response['input_tokens'], $response['output_tokens'], null, $postId, model: $model);
+
+            $data = json_decode($response['content'], true);
+
+            return is_array($data) && isset($data['verdicts'], $data['add'], $data['remove']) ? $data : null;
+        } catch (Exception $e) {
+            Log::error('Reel voice review failed: ' . $e->getMessage());
+            return null;
+        }
+    }
+
     protected function reelScriptSchema(): array
     {
         $string = ['type' => 'string'];
@@ -998,7 +1091,7 @@ WRITE FOR THE EAR (this is narration for a reel, not text being read out)
 - Use commas where a speaker would pause. No ellipses, no parentheses, no slashes.
 
 PRONUNCIATIONS
-- List every word in the voice lines that a text-to-speech voice could misread, with how to say it (this is only for the voice; captions show the word as written): brand and product names, acronyms (spell letters with spaces: "GPT" says "G P T"), versions and model names ("GPT-5.6-Cyber" says "G P T five point six Cyber"), domains ("dev.to" says "dev dot to"; a dot between letters is "dot", between digits it is "point"), code and tech terms ("cache" says "cash", "SQL" says "sequel", "nginx" says "engine x"), and unusual names. Never list an ordinary English word that a voice already says correctly (a product called "Muse" or "Glimmer" needs no entry), and never invent phonetic spellings like "Myooz": a "say" must be real English words or spaced letters. Numbers, prices, percentages, units ("24h", "300ms", "1.5MB"), versions ("v2.1.0"), IDs ("CVE-2026-1234"), "vs" and website names are said correctly without an entry. An entry for an acronym in capitals ("US") only applies to it in capitals, never to the ordinary word ("us"), and applies inside names too ("GPT" inside "GPT-5.6"). The "word" must appear exactly as written in a voice_line. Use an empty list if there are none.
+- List every word in the voice lines that a text-to-speech voice could misread, with how to say it (this is only for the voice; captions show the word as written): brand and product names, acronyms (spell letters with spaces: "GPT" says "G P T"), versions and model names ("GPT-5.6-Cyber" says "G P T five point six Cyber"), domains ("dev.to" says "dev dot to"; a dot between letters is "dot", between digits it is "point"), code and tech terms ("cache" says "cash", "SQL" says "sequel", "nginx" says "engine x"), and unusual names. Never list an ordinary English word that a voice already says correctly (a product called "Muse" or "Glimmer" needs no entry), and never invent phonetic spellings or split a word into syllables ("Myooz", "Red iss", "Pro mee thee us" are all wrong; the voice already says common tech names like Redis, Prometheus, Kubernetes and Grafana correctly): a "say" must be real English words or spaced letters. Numbers, prices, percentages, units ("24h", "300ms", "1.5MB"), versions ("v2.1.0"), IDs ("CVE-2026-1234"), "vs" and website names are said correctly without an entry. An entry for an acronym in capitals ("US") only applies to it in capitals, never to the ordinary word ("us"), and applies inside names too ("GPT" inside "GPT-5.6"). The "word" must appear exactly as written in a voice_line. Use an empty list if there are none.
 - These words are already settled (word = how it is said) and applied to every reel automatically. Never list them again. When you use one, spell it in the voice_line exactly as the word on the left:
 {$settled}
 
