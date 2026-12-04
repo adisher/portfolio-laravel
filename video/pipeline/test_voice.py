@@ -336,6 +336,27 @@ def test_clean_up_reports_by_scene_without_text():
     assert set(summary) >= {"sibilance_eased_ms", "sibilance_scenes", "peak_before_db"}
 
 
+def test_voice_check_of_1_dec_2026_reel_2():
+    # Reel #2: five of seven red words were the checker, not the voice.
+    pairs = [("HPA", "H P A"), ("Redis", "Red iss")]
+    v.HEARD_LEXICON = v.Lexicon(pairs)
+    try:
+        spoken = v.words_of(v.pronounce("The HPA watched CPU, but the real bottleneck was a Redis queue 50,000 jobs deep.", pairs)[0])
+        heard = v.words_of("The HPA watched CPU, but the real bottleneck was at Redis Q 50 ,000 jobs deep.")
+        flags = v.compare(spoken, heard)["spoken_ok"]
+        assert [w for w, ok in zip(spoken, flags) if not ok] == ["a"]          # only the real slip ("at")
+        spoken = v.words_of("Gauges for queue depth, counters for totals.")
+        assert v.compare(spoken, v.words_of("Gauges for Q depth, counters for totals."))["mismatches"] == 0
+        spoken = v.words_of("a tiny HTTP server turning app state into numbers.")
+        assert v.compare(spoken, v.words_of("a tiny HTTP server turning AppState into numbers."))["mismatches"] == 0
+        # A word chopped into pieces is still a real problem.
+        spoken = v.words_of("into Pro mee thee us numbers.")
+        assert v.compare(spoken, v.words_of("into pro -me -the -us numbers."))["mismatches"] > 0
+        assert v.compare(v.words_of("a cute dog"), v.words_of("a Q dog"))["mismatches"] > 0   # not a letter name
+    finally:
+        v.HEARD_LEXICON = None
+
+
 if __name__ == "__main__":
     tests = [f for name, f in sorted(globals().items()) if name.startswith("test_")]
     for f in tests:

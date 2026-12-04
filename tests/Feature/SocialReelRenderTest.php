@@ -388,4 +388,146 @@ class SocialReelRenderTest extends TestCase
             ->assertSee('Your voice')
             ->assertSee('Connect GitHub');
     }
+
+
+    // ── Automatic voice fix ────────────────────────────────
+
+    private function finish(SocialDraft $draft, string $token, ?array $report): void
+    {
+        $this->post("/api/social/render/{$draft->id}/complete", [
+            'video'            => UploadedFile::fake()->createWithContent('reel.mp4', file_get_contents(base_path('tests/fixtures/tiny.mp4'))),
+            'cover'            => UploadedFile::fake()->image('cover.jpg', 1080, 1920),
+            'duration_seconds' => 9.4,
+            'scene_seconds'    => [5.2, 4.2],
+            'report'           => $report ? json_encode($report) : null,
+        ], ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'])->assertOk();
+    }
+
+    private function aiOn(): void
+    {
+        config(['blog_automation.ai.enabled' => true, 'blog_automation.ai.api_key' => 'test-key']);
+        \App\Models\AiBudgetSetting::getInstance()->update(['monthly_budget_usd' => 5.00, 'current_month_usage_usd' => 0, 'is_paused' => false]);
+    }
+
+    private function redReport(): array
+    {
+        return ['scenes' => [[
+            'scene' => 1, 'script' => 'Redis lost three thousand of my jobs.', 'spoken' => 'Red iss lost three thousand of my jobs.',
+            'heard' => 'Red is lost three thousand of my jobs.', 'match' => 0.8,
+            'words' => [['text' => 'Redis', 'ok' => false], ['text' => 'lost', 'ok' => true], ['text' => 'jobs.', 'ok' => true]],
+        ]]];
+    }
+
+    private function fakeAi(array $answer, int $github = 204): void
+    {
+        Http::fake([
+            'api.anthropic.com/*' => Http::response(['content' => [['type' => 'text', 'text' => json_encode($answer)]], 'usage' => ['input_tokens' => 900, 'output_tokens' => 200]]),
+            'api.github.com/*'    => Http::response(null, $github),
+        ]);
+    }
+
+    public function test_finishing_a_render_keeps_the_reels_own_pronunciations(): void
+    {
+        $token = $this->studio();
+        $draft = $this->draft();
+        $draft->update(['script' => $draft->script + ['pronunciations' => [['HPA', 'H P A']]]]);
+
+        $this->finish($draft, $token, null);
+
+        $this->assertSame([['HPA', 'H P A']], $draft->fresh()->pronunciations());
+        $this->assertSame([5.2, 4.2], array_column($draft->fresh()->scenes(), 'duration_seconds'));
+    }
+
+    public function test_red_words_are_sorted_fixed_and_rendered_once_more_before_the_email(): void
+    {
+        $this->aiOn();
+        $token = $this->studio();
+        $draft = $this->draft();
+        $draft->update(['script' => $draft->script + ['pronunciations' => [['Redis', 'Red iss'], ['HPA', 'H P A']]]]);
+        SocialStudioSettings::instance()->forceFill(['pronunciations' => 'nginx = engine x'])->save();
+        $this->fakeAi([
+            'verdicts' => [['scene' => 1, 'word' => 'Redis', 'verdict' => 'mispronounced', 'note' => 'The entry chopped the name.']],
+            'add'      => [['word' => 'jobs', 'say' => 'jobbs'], ['word' => 'nginx', 'say' => 'n jinx'], ['word' => 'Kafka', 'say' => 'calf ka']],
+            'remove'   => ['Redis'],
+        ]);
+
+        $this->finish($draft, $token, $this->redReport());
+
+        $draft->refresh();
+        $this->assertSame('rendering', $draft->status);
+        $this->assertSame(1, $draft->voice_fix_round);
+        $this->assertSame('rerendering', $draft->voice_fix['status']);
+        $this->assertSame([['Redis', 'Red iss']], $draft->voice_fix['removed']);
+        $this->assertSame([['HPA', 'H P A'], ['jobs', 'jobbs']], $draft->pronunciations());
+        $this->assertSame(['already in your global list', 'not in the script'], array_column($draft->voice_fix['skipped'], 2));
+        $this->assertSame('engine x', SocialStudioSettings::instance()->pronunciationList()[0][1]);   // global list untouched
+        Http::assertSent(fn ($r) => str_contains($r->url(), '/dispatches') && $r['inputs']['draft_id'] === (string) $draft->id);
+        Mail::assertNotSent(ReelReadyForReview::class);
+
+        // The second render comes back, still with a red word: no third round, the owner gets the email.
+        $this->finish($draft, $token, $this->redReport());
+        $draft->refresh();
+        $this->assertSame('ready', $draft->status);
+        $this->assertSame('done', $draft->voice_fix['status']);
+        Mail::assertSent(ReelReadyForReview::class, 1);
+        Http::assertSentCount(2);   // one review, one dispatch
+    }
+
+    public function test_only_false_alarms_means_no_new_render(): void
+    {
+        $this->aiOn();
+        $token = $this->studio();
+        $draft = $this->draft();
+        $this->fakeAi(['verdicts' => [['scene' => 1, 'word' => 'Redis', 'verdict' => 'false_alarm', 'note' => 'Written differently.']], 'add' => [], 'remove' => []]);
+
+        $this->finish($draft, $token, $this->redReport());
+
+        $draft->refresh();
+        $this->assertSame('ready', $draft->status);
+        $this->assertSame('done', $draft->voice_fix['status']);
+        Http::assertNotSent(fn ($r) => str_contains($r->url(), 'api.github.com'));
+        Mail::assertSent(ReelReadyForReview::class, 1);
+        $this->actingAs($this->admin)->get(route('admin.social.reels.show', $draft))->assertOk()->assertSee('Automatic voice fix')->assertSee('Heard right');
+    }
+
+    public function test_a_failed_review_still_sends_the_reel(): void
+    {
+        $this->aiOn();
+        $token = $this->studio();
+        $draft = $this->draft();
+        Http::fake(['api.anthropic.com/*' => Http::response(['error' => ['message' => 'overloaded']], 529)]);
+
+        $this->finish($draft, $token, $this->redReport());
+
+        $this->assertSame('failed', $draft->fresh()->voice_fix['status']);
+        $this->assertSame('ready', $draft->fresh()->status);
+        Mail::assertSent(ReelReadyForReview::class, 1);
+    }
+
+    public function test_a_clean_render_or_disabled_ai_skips_the_fix(): void
+    {
+        $token = $this->studio();
+        $draft = $this->draft();
+        $this->finish($draft, $token, $this->redReport());   // AI is off in this test
+        $this->assertNull($draft->fresh()->voice_fix);
+        Mail::assertSent(ReelReadyForReview::class, 1);
+    }
+
+    public function test_the_owner_starting_a_render_resets_the_round_and_the_fallback_finishes_pending_fixes(): void
+    {
+        $this->aiOn();
+        $this->studio();
+        $draft = $this->draft(SocialDraft::STATUS_READY);
+        $draft->update(['voice_fix' => ['status' => 'done'], 'voice_fix_round' => 1]);
+        Http::fake(['api.github.com/*' => Http::response(null, 204)]);
+        $this->actingAs($this->admin)->post(route('admin.social.reels.render', $draft));
+        $this->assertSame(0, $draft->fresh()->voice_fix_round);
+        $this->assertNull($draft->fresh()->voice_fix);
+
+        $draft->refresh()->update(['status' => SocialDraft::STATUS_READY, 'rendered_at' => now()->subMinutes(10), 'render_report' => $this->redReport(), 'voice_fix' => ['status' => 'pending']]);
+        $this->fakeAi(['verdicts' => [['scene' => 1, 'word' => 'Redis', 'verdict' => 'false_alarm', 'note' => '']], 'add' => [], 'remove' => []]);
+        $this->artisan('social:reels-voice-fix')->expectsOutputToContain('Voice fix ran')->assertSuccessful();
+        $this->assertSame('done', $draft->fresh()->voice_fix['status']);
+        Mail::assertSent(ReelReadyForReview::class, 1);
+    }
 }

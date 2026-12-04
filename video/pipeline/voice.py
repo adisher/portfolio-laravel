@@ -309,6 +309,10 @@ def said_as(heard: list[str], lexicon: "Lexicon | None" = None) -> tuple[list[st
         if re.fullmatch(r"\.\d+\W*", w) and text and re.search(r"\d$", text[-1]):
             text[-1] += w
             continue
+        # Thousands too: "50,000" written as "50" and ",000" (reel #2, scene 2).
+        if re.fullmatch(r",\d{3}\W*", w) and text and re.search(r"\d$", text[-1]):
+            text[-1] += w
+            continue
         text.append(re.sub(r"^\.(?=\d)", "dot ", w))
         joined_into.append(k)
     out, owner = [], []
@@ -332,6 +336,11 @@ def said_as(heard: list[str], lexicon: "Lexicon | None" = None) -> tuple[list[st
 
 # Letter names that rhyme on "ee" and that speech recognition mixes up.
 EE_LETTERS = set("bcdegptvz")
+# Words that sound exactly like a letter's name: Whisper writes "Q" for
+# "queue" (reel #2, scenes 2 and 4) and "U" for "you".
+LETTER_WORDS = {"q": {"queue", "cue"}, "u": {"you", "ewe"}, "i": {"eye", "aye"}, "c": {"see", "sea"},
+                "b": {"be", "bee"}, "t": {"tea", "tee"}, "r": {"are"}, "y": {"why"}, "o": {"oh", "owe"},
+                "p": {"pea", "pee"}, "j": {"jay"}, "k": {"kay"}}
 
 
 def sounds_same(x: str, y: str) -> bool:
@@ -342,6 +351,8 @@ def sounds_same(x: str, y: str) -> bool:
         return True
     if not (x.isalpha() and y.isalpha()):
         return False
+    if y in LETTER_WORDS.get(x, ()) or x in LETTER_WORDS.get(y, ()):
+        return True
     acronym = lambda w: 2 <= len(w) <= 6 and not set(w) & set("aeiouy")
     if acronym(x) and acronym(y) and len(x) == len(y):
         same = lambda c, d: c == d or (c in EE_LETTERS and d in EE_LETTERS)
@@ -400,6 +411,16 @@ def compare(spoken: list[str], heard: list[str]) -> dict:
     # "Cache", "DPT" for "GPT"), the voice said it right: only one-for-one
     # swaps count, so a dropped or added word is still caught.
     for tag, i1, i2, j1, j2 in matcher.get_opcodes():
+        # The same letters split differently: "app state" heard as "AppState"
+        # (reel #2, scene 3), "data base" as "database". Same sounds, same order.
+        if tag == "replace" and "".join(p for p, _ in a[i1:i2]) == "".join(p for p, _ in b[j1:j2]):
+            for x in range(i1, i2):
+                a_hit[x] = True
+                for w in a[x][1]:
+                    spoken_to_heard.setdefault(w, b[j1][1][0])
+            for y in range(j1, j2):
+                b_hit[y] = True
+            continue
         if tag == "replace" and i2 - i1 == j2 - j1:
             for x, y in zip(range(i1, i2), range(j1, j2)):
                 if sounds_same(a[x][0], b[y][0]):
@@ -1098,12 +1119,13 @@ def true_peak_db(audio: np.ndarray) -> float:
     return float(20 * np.log10(max(1e-9, true_peaks(audio[:n], 24).max()))) if n else -120.0
 
 
-def split_bands(audio: np.ndarray, at: float) -> tuple[np.ndarray, np.ndarray]:
+def split_bands(audio: np.ndarray, at: float, steep: int = 1) -> tuple[np.ndarray, np.ndarray]:
     """Low and high parts that add back up to exactly the input (the low part
-    is a zero-phase low-pass, the high part is what is left)."""
+    is a zero-phase low-pass, the high part is what is left). `steep` stacks
+    filter sections for a sharper split."""
     from scipy.signal import sosfiltfilt
 
-    low = sosfiltfilt(biquad("lowpass", at)[None, :], audio).astype(np.float32)
+    low = sosfiltfilt(np.stack([biquad("lowpass", at)] * steep), audio).astype(np.float32)
     return low, (audio - low).astype(np.float32)
 
 
@@ -1152,9 +1174,14 @@ def declick(audio: np.ndarray) -> tuple[np.ndarray, list[float]]:
 
 
 DEESS_BAND = 4500     # Hz; "s", "sh", "t" and "ch" energy sits above this
-DEESS_ABOVE = 10.0    # dB below the line's speech level where easing starts
-DEESS_MAX = 8.0       # dB; never ease more than this
-DEESS_RATIO = 0.6     # dB eased per dB over the threshold
+DEESS_STEEP = 3       # filter sections in the split (1 left the 6 kHz "s" half untouched)
+# Measured against the vowels (the part below 3 kHz), not the overall level,
+# which loud "s" sounds pull up themselves. In natural speech an "s" sits
+# 10 to 15 dB under the vowels; reel #2 (1 Dec 2026) had them 1.5 to 5 dB
+# under, which is what stung on earbuds.
+DEESS_ABOVE = 12.0    # dB under the vowel level where easing starts
+DEESS_MAX = 12.0      # dB; never ease more than this
+DEESS_RATIO = 1.0     # dB eased per dB over the threshold (brings an "s" back to the threshold)
 
 
 def deess(audio: np.ndarray) -> tuple[np.ndarray, dict]:
@@ -1163,7 +1190,8 @@ def deess(audio: np.ndarray) -> tuple[np.ndarray, dict]:
     4.5 kHz, only while it is too loud, and smoothly."""
     stats = {"eased_ms": 0, "deepest_db": 0.0, "times": []}
     try:
-        low, high = split_bands(audio, DEESS_BAND)
+        # Sharp split: the voice's "s" peaks around 6 kHz, close to the band edge.
+        low, high = split_bands(audio, DEESS_BAND, steep=DEESS_STEEP)
     except Exception as exc:
         print(f"Skipped de-essing: {exc}")
         return audio, stats
@@ -1171,17 +1199,23 @@ def deess(audio: np.ndarray) -> tuple[np.ndarray, dict]:
     n = len(audio) // frame
     if n == 0:
         return audio, stats
-    full = np.sqrt(np.mean(audio[: n * frame].reshape(n, frame) ** 2, axis=1) + 1e-12)
+    from scipy.signal import sosfiltfilt
+
+    vowels = sosfiltfilt(biquad("lowpass", 3000)[None, :], low)
+    vowel_db = 20 * np.log10(np.sqrt(np.mean(vowels[: n * frame].reshape(n, frame) ** 2, axis=1)) + 1e-12)
+    voiced = vowel_db[vowel_db > vowel_db.max() - 25]
+    level = float(np.median(voiced)) if len(voiced) else float(vowel_db.max())
     band = np.sqrt(np.mean(high[: n * frame].reshape(n, frame) ** 2, axis=1) + 1e-12)
-    loud = full[full > np.percentile(full, 60)] if n > 10 else full
-    speech_db = 20 * np.log10(float(np.mean(loud)) + 1e-12)
-    over = 20 * np.log10(band) - (speech_db - DEESS_ABOVE)
+    over = 20 * np.log10(band) - (level - DEESS_ABOVE)
     target = -np.clip(over * DEESS_RATIO, 0, DEESS_MAX)
     # Fast attack, 30 ms release, then per sample.
     gain, g, rel = np.empty(n), 0.0, DEESS_MAX * frame / (0.03 * SR)
     for k, t in enumerate(target):
         g = t if t < g else min(t, g + rel)
         gain[k] = g
+    # Hold each step's easing across its neighbours, so smoothing between
+    # steps can't let the loudest moment of an "s" slip through.
+    gain = np.minimum(gain, np.minimum(np.r_[gain[1:], 0.0], np.r_[0.0, gain[:-1]]))
     per_sample = np.interp(np.arange(len(audio)), np.arange(n) * frame + frame / 2, gain)
     out = low + high * (10 ** (per_sample / 20)).astype(np.float32)
     eased = gain < -1.0

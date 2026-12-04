@@ -104,20 +104,24 @@ class ReelDraftService
         }
     }
 
-    public function markRenderRequested(SocialDraft $draft): void
+    /**
+     * $automatic: the voice fix started this render, so its record and round
+     * are kept (it runs once per render the owner starts).
+     */
+    public function markRenderRequested(SocialDraft $draft, bool $automatic = false): void
     {
         $draft->update([
             'status'              => SocialDraft::STATUS_RENDERING,
             'render_requested_at' => now(),
             'error'               => null,
-        ]);
+        ] + ($automatic ? [] : ['voice_fix' => null, 'voice_fix_round' => 0]));
 
         // A new video needs a fresh review before anything is posted.
         $this->resetTargets($draft);
     }
 
     /** Called by the render upload endpoint. Sends the review email. */
-    public function markRendered(SocialDraft $draft, string $videoPath, ?string $coverPath, ?int $durationSeconds): void
+    public function markRendered(SocialDraft $draft, string $videoPath, ?string $coverPath, ?int $durationSeconds, bool $notify = true): void
     {
         $draft->update([
             'status'           => SocialDraft::STATUS_READY,
@@ -128,6 +132,13 @@ class ReelDraftService
             'error'            => null,
         ]);
 
+        if ($notify) {
+            $this->notifyReady($draft);
+        }
+    }
+
+    public function notifyReady(SocialDraft $draft): void
+    {
         $this->alert(new ReelReadyForReview($draft->fresh(['blogPost', 'targets'])));
     }
 

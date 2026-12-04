@@ -23,7 +23,8 @@ class ReelReviewController extends Controller
             'status'      => $d->status,
             'created_at'  => $d->created_at?->toIso8601String(),
             'rendered_at' => $d->rendered_at?->toIso8601String(),
-            'red_words'   => $this->redWords($d),
+            'red_words'   => $d->redWordCount(),
+            'voice_fix'   => $d->voice_fix['status'] ?? null,
         ])->values());
     }
 
@@ -44,17 +45,13 @@ class ReelReviewController extends Controller
             'pronunciations'         => $draft->pronunciations(),
             'global_pronunciations'  => $settings->pronunciationList(),
             'voice'                  => $settings->voiceParams(),
-            'red_words'              => $this->redWords($draft),
+            'red_words'              => $draft->redWordCount(),
             'render_report'          => $draft->render_report,
+            'voice_fix'              => $draft->voice_fix,
+            'voice_fix_round'        => $draft->voice_fix_round,
             'video_url'              => $this->absolute($draft->videoUrl()),
             'cover_url'              => $this->absolute($draft->coverUrl()),
         ]);
-    }
-
-    private function redWords(SocialDraft $draft): int
-    {
-        return collect($draft->render_report['scenes'] ?? [])
-            ->sum(fn ($s) => collect($s['words'] ?? [])->where('ok', false)->count());
     }
 
     private function absolute(?string $url): ?string
