@@ -4,7 +4,8 @@
   "description": "Branded reel renderer for the Social Studio (see docs/social-distribution-plan.md).",
   "scripts": {
     "studio": "remotion studio src/index.ts",
-    "render": "remotion render src/index.ts Reel"
+    "render": "remotion render src/index.ts Reel",
+    "test": "node --experimental-strip-types --no-warnings --test test/captionTiming.test.mjs"
   },
   "dependencies": {
     "@remotion/cli": "4.0.533",
